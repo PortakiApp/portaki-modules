@@ -2,6 +2,8 @@
 //! (spec Calendriers §1, §9) : `timelineTasks`. Calculées, jamais stockées, sans case à cocher :
 //! une tâche disparaît quand le conflit ou la panne cesse.
 
+use std::cell::LazyCell;
+
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use portaki_sdk::bundle_text;
 use portaki_sdk::contracts::i18n::I18nText;
@@ -42,6 +44,8 @@ fn conflicts(
     property: &str,
     tz: Option<&PropertyTz>,
 ) -> Vec<TimelineTask> {
+    // `bundle_text!` relit tous les fichiers de langue à chaque appel : une fois, pas par paire.
+    let title = LazyCell::new(|| bundle_text!("task.conflict.title"));
     let mut tasks = Vec::new();
     for (i, a) in args.stays.iter().enumerate() {
         for b in &args.stays[i + 1..] {
@@ -56,7 +60,7 @@ fn conflicts(
                     format!("conflict:{}:{}", a.id, b.id),
                     start.max(args.from),
                     args.property_id,
-                    bundle_text!("task.conflict.title"),
+                    I18nText::clone(&title),
                     I18nText::new(&context, &context),
                 )
                 .stay(later(a, b).id),
