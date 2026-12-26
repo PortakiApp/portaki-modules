@@ -9,6 +9,7 @@ mod host;
 mod map_markers;
 mod nearby;
 mod readiness;
+mod texts;
 mod time_format;
 
 pub use commands::refresh_nearby;

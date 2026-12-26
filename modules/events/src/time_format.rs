@@ -235,9 +235,27 @@ pub fn is_tonight(
         && tz.to_local(starts).date_naive() == tz.to_local(now).date_naive()
 }
 
+/// Les mots traduits d'un rendu : chaque clé demandée une fois à l'hôte, qui borne les appels.
+/// À créer par rendu, jamais gardé au-delà : la langue change d'un appel à l'autre.
+#[derive(Default)]
+pub struct Labels(std::collections::BTreeMap<String, String>);
+
+impl Labels {
+    pub fn get(&mut self, key: &str, fallback: &str) -> String {
+        self.0
+            .entry(key.to_string())
+            .or_insert_with(|| t!(key).unwrap_or_else(|_| fallback.to_string()))
+            .clone()
+    }
+}
+
 /// « Tous les mardis et jeudis » : les jours d'un événement hebdomadaire, à l'heure du logement.
 /// `None` pour un événement qui ne se répète pas chaque semaine, ou sans jour lisible.
-pub fn weekly_line(event: &EventRow, tz: Option<&PropertyTz>) -> Option<String> {
+pub fn weekly_line(
+    event: &EventRow,
+    tz: Option<&PropertyTz>,
+    labels: &mut Labels,
+) -> Option<String> {
     if event.recurrence() != "weekly" {
         return None;
     }
@@ -246,15 +264,15 @@ pub fn weekly_line(event: &EventRow, tz: Option<&PropertyTz>) -> Option<String> 
         .into_iter()
         .map(|day| {
             let key = crate::config::WEEKDAYS[day.num_days_from_monday() as usize];
-            t!(&format!("guest.recurrence.day.{key}")).unwrap_or_else(|_| key.to_string())
+            labels.get(&format!("guest.recurrence.day.{key}"), key)
         })
         .collect();
     let (last, rest) = days.split_last()?;
     let days = if rest.is_empty() {
         last.clone()
     } else {
-        let separator = t!("guest.recurrence.separator").unwrap_or_else(|_| ", ".into());
-        let and = t!("guest.recurrence.and").unwrap_or_else(|_| " & ".into());
+        let separator = labels.get("guest.recurrence.separator", ", ");
+        let and = labels.get("guest.recurrence.and", " & ");
         format!("{}{and}{last}", rest.join(&separator))
     };
     Some(t!("guest.recurrence.weekly", days = &days).unwrap_or(days))
@@ -494,23 +512,28 @@ mod tests {
                 ..EventRow::default()
             };
             assert_eq!(
-                weekly_line(&weekly(&["thu", "tue"]), None).as_deref(),
+                weekly_line(&weekly(&["thu", "tue"]), None, &mut Labels::default()).as_deref(),
                 Some("Tous les mardis et jeudis")
             );
             assert_eq!(
-                weekly_line(&weekly(&["mon", "wed", "fri"]), None).as_deref(),
+                weekly_line(
+                    &weekly(&["mon", "wed", "fri"]),
+                    None,
+                    &mut Labels::default()
+                )
+                .as_deref(),
                 Some("Tous les lundis, mercredis et vendredis")
             );
             // Sans jour choisi : celui de la date de début, un mardi.
             assert_eq!(
-                weekly_line(&weekly(&[]), None).as_deref(),
+                weekly_line(&weekly(&[]), None, &mut Labels::default()).as_deref(),
                 Some("Tous les mardis")
             );
             let monthly = EventRow {
                 recurrence: "monthly".into(),
                 ..weekly(&["tue"])
             };
-            assert_eq!(weekly_line(&monthly, None), None);
+            assert_eq!(weekly_line(&monthly, None, &mut Labels::default()), None);
         });
     }
 }

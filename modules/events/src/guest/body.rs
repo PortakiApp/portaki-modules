@@ -48,6 +48,7 @@ pub fn build_events_body(data: &GuestData, enriched: bool) -> Vec<Component> {
         ));
     }
 
+    let mut labels = crate::time_format::Labels::default();
     for (rank, event) in data.events.iter().enumerate() {
         if featured.is_some() && rank == 0 {
             continue;
@@ -69,7 +70,11 @@ pub fn build_events_body(data: &GuestData, enriched: bool) -> Vec<Component> {
         if !when.trim().is_empty() {
             subtitle_parts.push(when);
         }
-        subtitle_parts.extend(crate::time_format::weekly_line(event, data.tz.as_ref()));
+        subtitle_parts.extend(crate::time_format::weekly_line(
+            event,
+            data.tz.as_ref(),
+            &mut labels,
+        ));
         let subtitle = subtitle_parts.join(" · ");
 
         let mut item = ListItem::new().title(title);
