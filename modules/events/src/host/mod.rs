@@ -10,6 +10,7 @@ mod stats;
 
 pub use stats::{render_host_stats, stats_summary};
 
+use portaki_sdk::contracts::i18n::I18nText;
 use portaki_sdk::prelude::*;
 use portaki_sdk::sdui::common::Tone;
 use portaki_sdk::sdui::primitives::{
@@ -22,6 +23,7 @@ use serde_json::{json, Map, Value};
 
 use crate::config::{EventRow, ModuleConfig};
 use crate::nearby::{has_open_agenda, host_now};
+use crate::time_format::Labels;
 
 mod calendar;
 pub use calendar::render_host_calendar;
@@ -66,14 +68,15 @@ pub fn render_host_main(ctx: HostContext) -> Result<Surface> {
     Ok(Surface::new(Page::new().child(form)).with_id(MAIN))
 }
 
-/// Ce que la page lit : la config, le repère du logement, et les lignes du tableau.
+/// Ce que la page lit : la config, ce qui n'y va pas, et les lignes du tableau.
 struct View {
     config: ModuleConfig,
-    home: Option<(f64, f64)>,
     /// Les lignes, dans l'ordre affiché : `(rang stocké, événement)`, `None` pour une ajoutée.
     rows: Vec<(Option<usize>, EventRow)>,
     /// Les ajoutées pas encore enregistrées, pour les garder d'un rendu à l'autre.
     added: Vec<String>,
+    /// Les erreurs puis les avertissements, calculés une fois : chaque champ y cherche le sien.
+    problems: Vec<(String, I18nText)>,
 }
 
 impl View {
@@ -140,19 +143,22 @@ impl View {
                 },
             ));
         }
+        let mut problems = config.problems(home);
+        problems.extend(config.warnings());
         Ok(Self {
             config,
-            home,
             rows,
             added,
+            problems,
         })
     }
 
     /// Le message sous `field`, dans la langue de l'hôte.
     fn error(&self, field: &str, ctx: &HostContext) -> Option<String> {
-        self.config
-            .error_of(field, self.home)
-            .map(|error| error.get(&ctx.locale).to_string())
+        self.problems
+            .iter()
+            .find(|(name, _)| name == field)
+            .map(|(_, error)| error.get(&ctx.locale).to_string())
     }
 }
 
@@ -229,6 +235,7 @@ fn nearby_section(view: &View, open_agenda: bool, ctx: &HostContext) -> Componen
 /// §2.2 Vos événements : le tableau trié par date, et le panneau de chaque ligne.
 fn events_section(view: &View, ctx: &HostContext) -> Component {
     let (now, tz) = (host_now(), ctx.property_tz());
+    let mut labels = Labels::default();
     let mut children: Vec<Component> = vec![Text::new()
         .text(format!("{} / {MAX_EVENTS}", view.rows.len()))
         .variant(TextVariant::Caption)
@@ -249,7 +256,7 @@ fn events_section(view: &View, ctx: &HostContext) -> Component {
         .rows(Value::Array(
             view.rows
                 .iter()
-                .map(|(_, event)| row(event, now, tz.as_ref(), ctx))
+                .map(|(_, event)| row(event, now, tz.as_ref(), &mut labels, ctx))
                 .collect(),
         ))
         .children(
@@ -297,6 +304,7 @@ fn row(
     event: &EventRow,
     now: chrono::DateTime<chrono::Utc>,
     tz: Option<&portaki_sdk::host::time::PropertyTz>,
+    labels: &mut Labels,
     ctx: &HostContext,
 ) -> Value {
     let place = match event.place.host_value(ctx).trim() {
@@ -315,7 +323,7 @@ fn row(
     };
     json!({
         "id": event.id,
-        "when": when(event, now, tz),
+        "when": when(event, now, tz, labels),
         "name": event.title.host_value(ctx),
         "price": event.price.clone().unwrap_or_default(),
         "place": place,
@@ -329,6 +337,7 @@ fn when(
     event: &EventRow,
     now: chrono::DateTime<chrono::Utc>,
     tz: Option<&portaki_sdk::host::time::PropertyTz>,
+    labels: &mut Labels,
 ) -> String {
     let timed = event.timed();
     let Some(at) = crate::time_format::parse_starts_at(&timed.next_from(now, tz).starts_at) else {
@@ -340,7 +349,7 @@ fn when(
             .into_iter()
             .map(|day| {
                 let key = WEEKDAYS[day.num_days_from_monday() as usize];
-                t!(&format!("host.event.weekday.{key}")).unwrap_or_else(|_| key.to_string())
+                labels.get(&format!("host.event.weekday.{key}"), key)
             })
             .collect::<Vec<_>>()
             .join(", ")

@@ -4,12 +4,13 @@
 //! form may send the radius and the event coordinates as text (`radius_km: "15"`, `lat: "43.5"`);
 //! the readers below accept that and numbers alike.
 
-use portaki_sdk::bundle_text;
 use portaki_sdk::config::check;
 use portaki_sdk::contracts::i18n::I18nText;
 use portaki_sdk::host::time::PropertyTz;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+
+use crate::texts::cached_text;
 
 /// Le rayon d'un hôte qui n'en a jamais choisi (§2.1). Un rayon déjà enregistré n'est jamais
 /// réécrit : hors de `MIN..=MAX`, il est signalé sous le champ, bloque la publication, et reste
@@ -92,10 +93,10 @@ impl ModuleConfig {
         let mut problems: Vec<(String, I18nText)> = Vec::new();
         let filled = self.events.iter().filter(|e| !e.is_blank()).count();
         if !(MIN_RADIUS_KM..=MAX_RADIUS_KM).contains(&self.radius_km) {
-            problems.push(("radius_km".into(), bundle_text!("host.nearby.radius.range")));
+            problems.push(("radius_km".into(), cached_text!("host.nearby.radius.range")));
         }
         if filled > MAX_EVENTS {
-            problems.push(("events".into(), bundle_text!("host.events.tooMany")));
+            problems.push(("events".into(), cached_text!("host.events.tooMany")));
         }
         for (index, event) in self.events.iter().enumerate() {
             if event.is_blank() {
@@ -109,7 +110,7 @@ impl ModuleConfig {
             push(
                 "title",
                 if event.title.is_blank() {
-                    Some(bundle_text!("host.event.title.required"))
+                    Some(cached_text!("host.event.title.required"))
                 } else {
                     too_long(&event.title, TITLE_MAX)
                 },
@@ -123,7 +124,7 @@ impl ModuleConfig {
                 .is_some_and(|(ends, starts)| ends < starts);
             push(
                 "end_time",
-                ends_before.then(|| bundle_text!("host.event.ends.beforeStart")),
+                ends_before.then(|| cached_text!("host.event.ends.beforeStart")),
             );
             push("url", event.url.as_deref().and_then(check::https_url));
             push(
@@ -153,11 +154,11 @@ impl ModuleConfig {
             push(
                 "lat",
                 match (event.lat, event.lng, home) {
-                    _ if !event.has_coords() => Some(bundle_text!("host.event.where.required")),
+                    _ if !event.has_coords() => Some(cached_text!("host.event.where.required")),
                     (Some(lat), Some(lng), Some((home_lat, home_lng)))
                         if !check::within_km(lat, lng, home_lat, home_lng, radius) =>
                     {
-                        Some(bundle_text!("host.event.where.tooFar"))
+                        Some(cached_text!("host.event.where.tooFar"))
                     }
                     _ => None,
                 },
@@ -177,11 +178,11 @@ impl ModuleConfig {
             match event.recurrence() {
                 "weekly" if event.weekdays.is_empty() => warnings.push((
                     format!("events.{index}.weekdays"),
-                    bundle_text!("host.event.weekdays.required"),
+                    cached_text!("host.event.weekdays.required"),
                 )),
                 "dates" if event.chosen_dates().is_empty() => warnings.push((
                     format!("events.{index}.dates"),
-                    bundle_text!("host.event.weekdays.required"),
+                    cached_text!("host.event.weekdays.required"),
                 )),
                 _ => {}
             }
@@ -192,7 +193,7 @@ impl ModuleConfig {
             if too_many_tips {
                 warnings.push((
                     format!("events.{index}.tips"),
-                    bundle_text!("host.event.tips.tooMany"),
+                    cached_text!("host.event.tips.tooMany"),
                 ));
             }
         }

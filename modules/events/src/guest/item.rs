@@ -81,7 +81,9 @@ fn header(data: &GuestData, event: &EventRow) -> Component {
             .variant(TextVariant::Display)
             .into(),
     );
-    if let Some(weekly) = crate::time_format::weekly_line(event, data.tz.as_ref()) {
+    if let Some(weekly) =
+        crate::time_format::weekly_line(event, data.tz.as_ref(), &mut Default::default())
+    {
         children.push(
             Text::new()
                 .text(weekly)
