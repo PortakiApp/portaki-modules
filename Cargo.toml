@@ -47,6 +47,9 @@ uuid = { version = "1", features = ["serde", "v4", "rng-getrandom"] }
 chrono = { version = "0.4", default-features = false, features = ["serde", "clock", "std"] }
 serial_test = "4"
 extism-pdk = "1.4"
+# Le moteur de la plateforme, à sa version, pour `support/budget.rs` seulement (dev-dependency).
+extism = { version = "1.42", default-features = false, features = ["wasmtime-default-features"] }
+base64 = "0.22"
 
 [profile.release]
 opt-level = "s"
