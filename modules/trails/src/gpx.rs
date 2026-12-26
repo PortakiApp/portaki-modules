@@ -52,55 +52,49 @@ const LOOP_TOLERANCE_M: f64 = 120.0;
 /// Les attributs sont lus sur le `<trkpt>` lui-même ; une altitude vaut pour le point qui la
 /// précède. Un point dont la latitude ou la longitude ne se lit pas est sauté plutôt que de
 /// décaler toute la suite.
-fn read_points(xml: &str) -> Vec<(GeoPoint, Option<f64>)> {
-    let mut points = Vec::new();
+///
+/// Un itérateur : [`refusal`] s'arrête au deuxième point. Chaque recherche repart d'où la
+/// précédente s'est arrêtée, le texte n'est parcouru qu'une fois.
+fn read_points(xml: &str) -> impl Iterator<Item = (GeoPoint, Option<f64>)> + '_ {
+    // Les points d'une trace, puis, passé le dernier, ceux d'un itinéraire.
+    let mut tag = "trkpt";
+    let mut next_point = move |rest: &str| {
+        find_tag(rest, tag).or_else(|| {
+            tag = "rtept";
+            find_tag(rest, tag)
+        })
+    };
     let mut rest = xml;
-    while let Some(start) = find_tag(rest, "trkpt").or_else(|| find_tag(rest, "rtept")) {
-        rest = &rest[start..];
-        let Some(end) = rest.find('>') else { break };
+    let mut next = next_point(rest);
+    std::iter::from_fn(move || loop {
+        rest = &rest[next?..];
+        let end = rest.find('>')?;
         let open = &rest[..end];
-        let lat = attribute(open, "lat");
-        let lon = attribute(open, "lon");
         rest = &rest[end + 1..];
-        let Some((lat, lon)) = lat.zip(lon) else {
-            continue;
-        };
-        // L'altitude du point : le premier `<ele>` avant le point suivant.
-        let until = find_tag(rest, "trkpt")
-            .or_else(|| find_tag(rest, "rtept"))
-            .unwrap_or(rest.len());
-        let elevation = element(&rest[..until], "ele");
-        points.push((GeoPoint::new(lat, lon), elevation));
-    }
-    points
+        next = next_point(rest);
+        if let Some((lat, lon)) = attribute(open, "lat").zip(attribute(open, "lon")) {
+            // L'altitude du point : le premier `<ele>` avant le point suivant.
+            let elevation = element(&rest[..next.unwrap_or(rest.len())], "ele");
+            return Some((GeoPoint::new(lat, lon), elevation));
+        }
+    })
 }
 
 /// La position d'une balise ouvrante `<name` ou `<ns:name`, insensible à la casse.
 fn find_tag(haystack: &str, name: &str) -> Option<usize> {
-    let lowered = haystack.to_lowercase();
-    let mut from = 0;
-    while let Some(at) = lowered[from..].find('<') {
-        let at = from + at;
-        let after = &lowered[at + 1..];
-        let after = after.strip_prefix('/').unwrap_or(after);
-        let after = match after.find(':') {
-            Some(colon) if colon < 12 && !after[..colon].contains(['<', ' ', '>']) => {
-                &after[colon + 1..]
-            }
+    haystack.match_indices('<').map(|(at, _)| at).find(|at| {
+        let after = &haystack[at + 1..];
+        // Un préfixe d'espace de noms tient en onze caractères.
+        let colon = after.bytes().take(12).position(|b| b == b':');
+        let after = match colon {
+            Some(colon) if !after[..colon].contains(['<', ' ', '>', '/']) => &after[colon + 1..],
             _ => after,
         };
-        if after.starts_with(name)
-            && after[name.len()..]
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_whitespace() || c == '>' || c == '/')
-            && !lowered[at..].starts_with("</")
-        {
-            return Some(at);
-        }
-        from = at + 1;
-    }
-    None
+        after
+            .get(..name.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(name))
+            && after[name.len()..].starts_with(|c: char| c.is_whitespace() || c == '>' || c == '/')
+    })
 }
 
 /// `lat="43.55"` → `43.55`. Les deux guillemets sont acceptés, comme en XML.
@@ -222,14 +216,14 @@ pub fn refusal(bytes: &[u8]) -> Option<&'static str> {
     let valid = !lowered.contains("<!doctype")
         && !lowered.contains("<!entity")
         && find_tag(&xml, "gpx").is_some()
-        && read(&xml).is_some();
+        && read_points(&xml).nth(1).is_some();
     (!valid).then_some("host.trails.gpx.invalid")
 }
 
 /// Lit une trace GPX. `None` quand le fichier ne porte pas deux points lisibles — il n'y a alors
 /// pas de tracé à dessiner, et la fiche montre son seul départ.
 pub fn read(xml: &str) -> Option<Track> {
-    let raw = read_points(xml);
+    let raw: Vec<_> = read_points(xml).collect();
     if raw.len() < 2 {
         return None;
     }
