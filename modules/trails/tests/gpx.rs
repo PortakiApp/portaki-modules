@@ -227,3 +227,13 @@ fn la_duree_se_calcule_a_4_km_h_plus_une_heure_par_600_m() {
     track.elevation_m = 600.0;
     assert!((track.duration_min() - 180.0).abs() < 0.01);
 }
+
+/// « ẞ » change de longueur en minuscules : les positions se lisent dans le texte d'origine.
+#[test]
+fn a_name_that_shrinks_in_lowercase_reads() {
+    let xml = "<gpx><name>Große STRAẞE</name>\
+        <trkpt lat=\"43.5\" lon=\"7.1\"/><trkpt lat=\"43.6\" lon=\"7.1\"/></gpx>";
+    let track = trails::gpx::read(xml).expect("trace");
+    assert_eq!(track.name.as_deref(), Some("Große STRAẞE"));
+    assert_eq!(track.points.len(), 2);
+}

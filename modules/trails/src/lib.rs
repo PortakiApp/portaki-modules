@@ -6,6 +6,7 @@ pub mod gpx;
 mod guest;
 mod host;
 mod queries;
+mod texts;
 
 pub use config::{ModuleConfig, TrailRow, LEVELS, MAX_TRAILS, SHAPES};
 pub use guest::{

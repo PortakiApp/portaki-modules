@@ -1,9 +1,10 @@
 //! Host configuration, held by the platform (`#[portaki_sdk::config]`).
 
-use portaki_sdk::bundle_text;
 use portaki_sdk::config::check;
 use portaki_sdk::contracts::i18n::I18nText;
 use serde::{Deserialize, Serialize};
+
+use crate::texts::cached_text;
 
 /// Combien d'itinéraires la configuration accepte (spec Randonnées §2.1).
 ///
@@ -95,7 +96,7 @@ impl ModuleConfig {
         }
         let filled = self.trails.iter().filter(|t| !t.is_blank()).count();
         if filled > MAX_TRAILS {
-            problems.push(("trails".into(), bundle_text!("host.trails.tooMany")));
+            problems.push(("trails".into(), cached_text!("host.trails.tooMany")));
         }
         let out_of = |value: Option<f64>, (min, max): (f64, f64)| {
             value.is_some_and(|v| !(min..=max).contains(&v))
@@ -105,7 +106,7 @@ impl ModuleConfig {
                 continue;
             }
             let title = if trail.title.is_blank() {
-                Some(bundle_text!("host.trails.title.required"))
+                Some(cached_text!("host.trails.title.required"))
             } else {
                 trail
                     .title
@@ -122,9 +123,9 @@ impl ModuleConfig {
             let (season_from, season_to) = (trail.season_from.trim(), trail.season_to.trim());
             let season = |own: &str, other: &str| {
                 if own.is_empty() && !other.is_empty() {
-                    Some(bundle_text!("host.trails.season.both"))
+                    Some(cached_text!("host.trails.season.both"))
                 } else if !own.is_empty() && parse_month_day(own).is_none() {
-                    Some(bundle_text!("host.trails.season.format"))
+                    Some(cached_text!("host.trails.season.format"))
                 } else {
                     None
                 }
@@ -136,22 +137,22 @@ impl ModuleConfig {
                     trail
                         .level_key()
                         .is_none()
-                        .then(|| bundle_text!("host.trails.level.required")),
+                        .then(|| cached_text!("host.trails.level.required")),
                 ),
                 (
                     "duration_min",
                     out_of(trail.duration_total(), DURATION_MIN)
-                        .then(|| bundle_text!("host.trails.duration.range")),
+                        .then(|| cached_text!("host.trails.duration.range")),
                 ),
                 (
                     "distance_km",
                     out_of(trail.distance_km, DISTANCE_KM)
-                        .then(|| bundle_text!("host.trails.distance.range")),
+                        .then(|| cached_text!("host.trails.distance.range")),
                 ),
                 (
                     "elevation_m",
                     out_of(trail.elevation_m, ELEVATION_M)
-                        .then(|| bundle_text!("host.trails.elevation.range")),
+                        .then(|| cached_text!("host.trails.elevation.range")),
                 ),
                 ("link_url", check::https_url(trail.link_url.trim())),
                 (
@@ -163,7 +164,7 @@ impl ModuleConfig {
                 ),
                 (
                     "lat",
-                    start_misplaced.then(|| bundle_text!("host.trails.start.required")),
+                    start_misplaced.then(|| cached_text!("host.trails.start.required")),
                 ),
                 ("tips", trail.tips_problem()),
                 ("season_from", season(season_from, season_to)),
@@ -484,7 +485,7 @@ impl TrailRow {
         self.tips.by_language().find_map(|(_, text)| {
             let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
             if lines.len() > MAX_TIPS {
-                Some(bundle_text!("host.trails.tips.tooMany"))
+                Some(cached_text!("host.trails.tips.tooMany"))
             } else {
                 lines
                     .iter()
