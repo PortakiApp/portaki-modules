@@ -100,6 +100,25 @@ fn thirty_trails_fit_the_budget() {
         .within_budget("render_host_main");
 }
 
+/// Une montre sans altimètre : la page de l'hôte relit chaque trace à qui il manque une mesure.
+///
+/// shortcut: tient jusqu'à 2,5 Mio de traces en tout, au-delà il faut enregistrer les mesures.
+#[test]
+fn thirty_trails_without_elevation_fit_the_budget() {
+    let mut list = trails(30, true);
+    for trail in list.as_array_mut().unwrap() {
+        trail.as_object_mut().unwrap().remove("elevation_m");
+    }
+    module()
+        .call(
+            sample(false, 1, true).with_config(&json!({ "trails": list })),
+            "render_host_main",
+            json!({}),
+            &gpx(500),
+        )
+        .within_budget("render_host_main");
+}
+
 /// La plus grosse trace que le formulaire accepte, pour le voyageur et pour l'hôte.
 #[test]
 fn the_largest_track_fits_the_budget() {
