@@ -89,6 +89,7 @@
   "stats.runs.title": "Synchronisaties per dag",
   "stats.tile": "{count} geïmporteerde verblijven",
   "stats.tile.conflicts": "{count} conflict(en)",
+  "task.conflict.stays": "{count} verblijven",
   "task.conflict.title": "Datumconflict",
   "task.feedDown.context": "Verblijven uit deze kalender worden niet meer bijgewerkt.",
   "task.feedDown.title": "Feed {source} al {days} d onbereikbaar"

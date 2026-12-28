@@ -89,6 +89,7 @@
   "stats.runs.title": "Sincronizzazioni al giorno",
   "stats.tile": "{count} soggiorni importati",
   "stats.tile.conflicts": "{count} conflitto/i",
+  "task.conflict.stays": "{count} soggiorni",
   "task.conflict.title": "Conflitto di date",
   "task.feedDown.context": "I soggiorni di questo calendario non vengono più aggiornati.",
   "task.feedDown.title": "Flusso {source} irraggiungibile da {days} g"

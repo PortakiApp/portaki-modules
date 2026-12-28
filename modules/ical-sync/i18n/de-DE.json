@@ -89,6 +89,7 @@
   "stats.runs.title": "Synchronisierungen pro Tag",
   "stats.tile": "{count} importierte Aufenthalte",
   "stats.tile.conflicts": "{count} Konflikt(e)",
+  "task.conflict.stays": "{count} Aufenthalte",
   "task.conflict.title": "Datumskonflikt",
   "task.feedDown.context": "Aufenthalte aus diesem Kalender werden nicht mehr aktualisiert.",
   "task.feedDown.title": "Feed {source} seit {days} T nicht erreichbar"

@@ -104,3 +104,28 @@ fn fifty_stays_fit_the_budget() {
         }
     }
 }
+
+/// Deux cents séjours, tous aux mêmes dates ou trois par trois : une tâche par période.
+#[test]
+fn two_hundred_overlapping_stays_fit_the_budget() {
+    let module = module();
+    for (per_period, periods) in [(200, 1), (3, 67)] {
+        let mut params = stays(200, false);
+        for (i, stay) in params["stays"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .enumerate()
+        {
+            let (check_in, check_out) = dates(i / per_period, false);
+            stay["checkIn"] = json!(check_in);
+            stay["checkOut"] = json!(check_out);
+        }
+        let call = module.call(sample(200, true), "timelineTasks", params, "");
+        println!("{per_period} par période : {} M", call.fuel / 1_000_000);
+        let output = call.within_budget(&format!("timelineTasks, {per_period} par période"));
+        let tasks = output["tasks"].to_string();
+        println!("{} octets", tasks.len());
+        assert_eq!(tasks.matches("\"conflict:").count(), periods);
+    }
+}
