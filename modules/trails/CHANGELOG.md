@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/PortakiApp/portaki-modules/compare/trails-v0.10.0...trails-v0.10.1) (2026-12-28)
+
+
+### Performance
+
+* **trails:** read a GPX track in one pass ([ff0ca4e](https://github.com/PortakiApp/portaki-modules/commit/ff0ca4ebdd5f8e76d8266cc8457def996abae4c5))
+
 ## [0.10.0](https://github.com/PortakiApp/portaki-modules/compare/trails-v0.9.9...trails-v0.10.0) (2026-10-20)
 
 

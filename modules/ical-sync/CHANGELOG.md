@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/PortakiApp/portaki-modules/compare/ical-sync-v1.8.9...ical-sync-v1.9.0) (2026-12-28)
+
+
+### Features
+
+* **ical-sync:** count conflicts per period ([f50f7ba](https://github.com/PortakiApp/portaki-modules/commit/f50f7bab8b3acb365680fbeb49cb97ac9362c54c))
+* **ical-sync:** one conflict task per period ([039330c](https://github.com/PortakiApp/portaki-modules/commit/039330c5326a49a7a38f131545098332bc0b9b3c))
+
+
+### Performance
+
+* **ical-sync:** translate conflict titles once ([95dd5ae](https://github.com/PortakiApp/portaki-modules/commit/95dd5ae2e9d670f12ca589cc7dc6ab0645d707ba))
+
 ## [1.8.9](https://github.com/PortakiApp/portaki-modules/compare/ical-sync-v1.8.8...ical-sync-v1.8.9) (2026-10-20)
 
 
