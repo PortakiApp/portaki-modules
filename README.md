@@ -97,7 +97,7 @@ There is no hand-written manifest: `portaki build` derives it from the macros
 
 ## Getting started
 
-Requirements: Rust (stable, via [`rust-toolchain.toml`](./rust-toolchain.toml)), the
+Requirements: Rust (version pinned in [`rust-toolchain.toml`](./rust-toolchain.toml)), the
 `wasm32-unknown-unknown` target, and the `portaki` CLI at the version the workspace pins
 (`portaki-sdk` in [`Cargo.toml`](./Cargo.toml)).
 
