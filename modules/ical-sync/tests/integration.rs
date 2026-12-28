@@ -681,3 +681,80 @@ fn skip_leaves_out_new_stays_without_an_email() {
             assert_eq!(result.items_total, 2);
         });
 }
+
+/// Trois séjours aux mêmes nuits, puis deux qui se croisent : deux périodes, partout.
+#[test]
+#[serial]
+fn statistics_count_the_same_conflicts_as_the_tasks() {
+    let dates = [
+        ("2026-08-01T14:00:00Z", "2026-08-04T08:00:00Z"),
+        ("2026-08-01T14:00:00Z", "2026-08-04T08:00:00Z"),
+        ("2026-08-01T14:00:00Z", "2026-08-04T08:00:00Z"),
+        ("2026-08-04T14:00:00Z", "2026-08-08T08:00:00Z"),
+        ("2026-08-07T14:00:00Z", "2026-08-10T08:00:00Z"),
+    ];
+    let seen: serde_json::Map<String, serde_json::Value> = dates
+        .iter()
+        .enumerate()
+        .map(|(i, (check_in, check_out))| {
+            let stay = json!({ "checkInAt": check_in, "checkOutAt": check_out });
+            (format!("u{i}@airbnb.com"), stay)
+        })
+        .collect();
+    let stays: Vec<_> = dates
+        .iter()
+        .enumerate()
+        .map(|(i, (check_in, check_out))| {
+            json!({
+                "id": format!("00000000-0000-4000-8000-{i:012}"),
+                "checkIn": check_in, "checkOut": check_out,
+                "guestName": "Ada", "status": "UPCOMING"
+            })
+        })
+        .collect();
+    let now = chrono::DateTime::parse_from_rfc3339("2026-07-25T09:00:00Z")
+        .expect("now")
+        .with_timezone(&chrono::Utc);
+    MockContext::host()
+        .with_capabilities(&[
+            capability::core::STORAGE,
+            capability::core::MODULES_SCHEDULED_SYNC,
+        ])
+        .with_now(now)
+        .with_kv(
+            "sync_state",
+            serde_json::to_vec(&json!({ "uids": seen })).expect("state"),
+        )
+        .run(|mut ctx| {
+            let args = json!({
+                "propertyId": ctx.property_id, "stays": stays,
+                "from": "2026-07-25T00:00:00Z", "to": "2026-08-31T00:00:00Z"
+            });
+            let tasks =
+                ical_sync::timeline_tasks(ctx.clone(), serde_json::from_value(args).expect("args"))
+                    .expect("timelineTasks")
+                    .tasks;
+            assert_eq!(tasks.len(), 2);
+
+            let args = json!({
+                "propertyId": ctx.property_id, "period": 30, "key": "calendar-sync"
+            });
+            let tile =
+                ical_sync::stats_summary(ctx.clone(), serde_json::from_value(args).expect("args"))
+                    .expect("statsSummary");
+            assert_eq!(
+                tile.attention.expect("conflicts").text.fr,
+                format!("{} conflit(s)", tasks.len())
+            );
+
+            ctx.input = json!({ "periodDays": 30 });
+            let page = serde_json::to_value(ical_sync::render_host_stats(ctx).expect("stats"))
+                .expect("surface json")
+                .to_string();
+            let stat = format!(
+                r#""label":"i18n:stats.conflicts","type":"Stat","value":"{}""#,
+                tasks.len()
+            );
+            assert!(page.contains(&stat), "{page}");
+        });
+}

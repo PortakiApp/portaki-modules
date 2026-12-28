@@ -88,29 +88,41 @@ fn overlaps(args: &TimelineTasksArgs) -> Vec<Overlap<'_>> {
         .filter(|s| s.check_in < s.check_out && s.check_in <= args.to && s.check_out > args.from)
         .collect();
     stays.sort_by_key(|s| (s.check_in, s.id));
+    let nights = stays.iter().map(|s| (s.check_in, s.check_out)).collect();
+    conflict_periods(nights)
+        .into_iter()
+        .map(|(start, end)| {
+            let touched = |s: &&TimelineStay| s.check_in < end && s.check_out > start;
+            Overlap {
+                start,
+                end,
+                stays: stays.iter().copied().filter(touched).collect(),
+            }
+        })
+        .collect()
+}
 
-    let mut overlaps: Vec<Overlap> = Vec::new();
+/// Les périodes où deux séjours au moins — (arrivée, départ) — occupent le logement. Les tâches et
+/// les statistiques comptent les conflits ici.
+pub(crate) fn conflict_periods(
+    mut stays: Vec<(DateTime<Utc>, DateTime<Utc>)>,
+) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
+    stays.retain(|(check_in, check_out)| check_in < check_out);
+    stays.sort();
+    let mut periods: Vec<(DateTime<Utc>, DateTime<Utc>)> = Vec::new();
     let mut occupied_until = DateTime::<Utc>::MIN_UTC;
-    for stay in &stays {
-        let (start, end) = (stay.check_in, stay.check_out.min(occupied_until));
-        occupied_until = occupied_until.max(stay.check_out);
+    for (start, check_out) in stays {
+        let end = check_out.min(occupied_until);
+        occupied_until = occupied_until.max(check_out);
         if start >= end {
             continue;
         }
-        match overlaps.last_mut() {
-            Some(last) if start < last.end => last.end = last.end.max(end),
-            _ => overlaps.push(Overlap {
-                start,
-                end,
-                stays: Vec::new(),
-            }),
+        match periods.last_mut() {
+            Some(last) if start < last.1 => last.1 = last.1.max(end),
+            _ => periods.push((start, end)),
         }
     }
-    for overlap in &mut overlaps {
-        let touched = |s: &&TimelineStay| s.check_in < overlap.end && s.check_out > overlap.start;
-        overlap.stays = stays.iter().copied().filter(touched).collect();
-    }
-    overlaps
+    periods
 }
 
 /// « L'Islette · 21–24/08 · 5 séjours · Ada, Liam, Zoé… » : [`NAMED_STAYS`] noms au plus.

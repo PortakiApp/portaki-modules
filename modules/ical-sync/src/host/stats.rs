@@ -17,6 +17,7 @@ use portaki_sdk::sdui::{ChartKind, ChartPoint};
 
 use crate::config::ModuleConfig;
 use crate::sync_state::{load_sync_state, SeenStay, SyncState};
+use crate::tasks::conflict_periods;
 
 /// Days shown by « Synchronisations par jour ».
 const CHART_DAYS: i64 = 14;
@@ -247,17 +248,15 @@ fn imported_since(state: &SyncState, since: DateTime<Utc>) -> u32 {
         .sum()
 }
 
-/// Pairs of still-running or upcoming stays whose nights overlap.
+/// Periods where still-running or upcoming stays overlap, as the timeline tasks count them.
 fn count_conflicts(stays: &[(&SeenStay, DateTime<Utc>, DateTime<Utc>)]) -> usize {
-    let mut pairs = 0;
-    for (i, (_, in_a, out_a)) in stays.iter().enumerate() {
-        for (_, in_b, out_b) in &stays[i + 1..] {
-            if in_a < out_b && in_b < out_a {
-                pairs += 1;
-            }
-        }
-    }
-    pairs
+    conflict_periods(
+        stays
+            .iter()
+            .map(|(_, from, until)| (*from, *until))
+            .collect(),
+    )
+    .len()
 }
 
 /// Last [`CHART_DAYS`] days, runs per day; the most recent day with a failure is highlighted.
@@ -373,7 +372,7 @@ mod tests {
     }
 
     #[test]
-    fn overlapping_stays_count_as_one_conflict_per_pair() {
+    fn overlapping_stays_count_as_one_conflict_per_period() {
         let a = stay("2026-10-01T15:00:00Z", "2026-10-05T10:00:00Z");
         let b = stay("2026-10-04T15:00:00Z", "2026-10-06T10:00:00Z");
         let c = stay("2026-10-06T15:00:00Z", "2026-10-08T10:00:00Z");
