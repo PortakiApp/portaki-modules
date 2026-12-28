@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/PortakiApp/portaki-modules/compare/events-v1.12.0...events-v1.12.1) (2026-12-28)
+
+
+### Performance
+
+* **events:** keep 50 events within the budget ([589933b](https://github.com/PortakiApp/portaki-modules/commit/589933b811cc3242722b9ccf1dc79aacce35b5a3))
+
 ## [1.12.0](https://github.com/PortakiApp/portaki-modules/compare/events-v1.11.4...events-v1.12.0) (2026-10-20)
 
 
