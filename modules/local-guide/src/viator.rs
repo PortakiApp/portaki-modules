@@ -221,27 +221,6 @@ fn write_cache(cache: &ViatorCache) -> Result<()> {
     crate::provider::write(&cache_key(&cache.lang), cache, STALE_MAX_SECS)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_booklet_language_is_kept_when_viator_serves_it() {
-        assert_eq!(viator_lang("fr-FR"), "fr");
-        assert_eq!(viator_lang("nb-NO"), "en");
-        assert_eq!(viator_lang("no_NO"), "no");
-        assert_eq!(viator_lang("uk-UA"), "en");
-    }
-
-    #[test]
-    fn durations_read_in_hours_and_minutes() {
-        assert_eq!(format_duration(120), "2 h");
-        assert_eq!(format_duration(90), "1 h 30");
-        assert_eq!(format_duration(65), "1 h 05");
-        assert_eq!(format_duration(45), "45 min");
-    }
-}
-
 /// Le produit d'un lien que l'hôte a collé (§2.13, `origin: hostLink`).
 ///
 /// Viator ne sait chercher que du texte libre : on lui donne les mots du titre lus dans l'URL,
@@ -320,4 +299,25 @@ fn read_link_cache(code: &str) -> Option<LinkCache> {
 
 fn write_link_cache(cache: &LinkCache) -> Result<()> {
     crate::provider::write(&link_cache_key(&cache.code), cache, STALE_MAX_SECS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_booklet_language_is_kept_when_viator_serves_it() {
+        assert_eq!(viator_lang("fr-FR"), "fr");
+        assert_eq!(viator_lang("nb-NO"), "en");
+        assert_eq!(viator_lang("no_NO"), "no");
+        assert_eq!(viator_lang("uk-UA"), "en");
+    }
+
+    #[test]
+    fn durations_read_in_hours_and_minutes() {
+        assert_eq!(format_duration(120), "2 h");
+        assert_eq!(format_duration(90), "1 h 30");
+        assert_eq!(format_duration(65), "1 h 05");
+        assert_eq!(format_duration(45), "45 min");
+    }
 }
