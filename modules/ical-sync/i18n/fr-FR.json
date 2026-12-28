@@ -89,6 +89,7 @@
   "stats.runs.title": "Synchronisations par jour",
   "stats.tile": "{count} séjours importés",
   "stats.tile.conflicts": "{count} conflit(s)",
+  "task.conflict.stays": "{count} séjours",
   "task.conflict.title": "Conflit de dates",
   "task.feedDown.context": "Les séjours de ce calendrier ne sont plus mis à jour.",
   "task.feedDown.title": "Flux {source} injoignable depuis {days} j"

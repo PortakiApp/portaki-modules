@@ -89,6 +89,7 @@
   "stats.runs.title": "Syncs per day",
   "stats.tile": "{count} stays imported",
   "stats.tile.conflicts": "{count} conflict(s)",
+  "task.conflict.stays": "{count} stays",
   "task.conflict.title": "Date conflict",
   "task.feedDown.context": "Stays from this calendar are no longer updated.",
   "task.feedDown.title": "{source} feed unreachable for {days} d"

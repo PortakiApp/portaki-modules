@@ -89,6 +89,7 @@
   "stats.runs.title": "Sincronizaciones por día",
   "stats.tile": "{count} estancias importadas",
   "stats.tile.conflicts": "{count} conflicto(s)",
+  "task.conflict.stays": "{count} estancias",
   "task.conflict.title": "Conflicto de fechas",
   "task.feedDown.context": "Las estancias de este calendario ya no se actualizan.",
   "task.feedDown.title": "Flujo {source} inaccesible desde hace {days} d"

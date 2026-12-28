@@ -20,6 +20,9 @@ use crate::sync_state::{load_sync_state, SyncState};
 /// Une panne plus courte n'est pas une tâche : la synchro suivante peut la lever.
 const FEED_DOWN_AFTER_DAYS: i64 = 2;
 
+/// Les voyageurs qu'une tâche de conflit nomme ; elle compte les autres.
+const NAMED_STAYS: usize = 3;
+
 #[portaki_sdk::query(
     name = "timelineTasks",
     example(
@@ -37,37 +40,103 @@ pub fn timeline_tasks(ctx: Context, args: TimelineTasksArgs) -> Result<TimelineT
     Ok(TimelineTasks { tasks })
 }
 
-/// Chaque paire de séjours dont les nuits se chevauchent, posée au début du chevauchement. Les
-/// séjours annulés n'arrivent pas jusqu'ici ; un départ le jour d'une arrivée n'est pas un conflit.
+/// Une tâche par période où au moins deux séjours se chevauchent, posée au début du chevauchement.
+/// Les séjours annulés n'arrivent pas jusqu'ici ; un départ le jour d'une arrivée n'est pas un
+/// conflit.
 fn conflicts(
     args: &TimelineTasksArgs,
     property: &str,
     tz: Option<&PropertyTz>,
 ) -> Vec<TimelineTask> {
-    // `bundle_text!` relit tous les fichiers de langue à chaque appel : une fois, pas par paire.
+    // `bundle_text!` relit tous les fichiers de langue à chaque appel : une fois, pas par période.
     let title = LazyCell::new(|| bundle_text!("task.conflict.title"));
-    let mut tasks = Vec::new();
-    for (i, a) in args.stays.iter().enumerate() {
-        for b in &args.stays[i + 1..] {
-            let start = a.check_in.max(b.check_in);
-            let end = a.check_out.min(b.check_out);
-            if start >= end || start > args.to || end <= args.from {
-                continue;
-            }
-            let context = format!("{property} · {}", dates(start, end, tz));
-            tasks.push(
-                timeline::task(
-                    format!("conflict:{}:{}", a.id, b.id),
-                    start.max(args.from),
-                    args.property_id,
-                    I18nText::clone(&title),
-                    I18nText::new(&context, &context),
-                )
-                .stay(later(a, b).id),
-            );
+    let stays_label = LazyCell::new(|| bundle_text!("task.conflict.stays"));
+    overlaps(args)
+        .into_iter()
+        .map(|Overlap { start, end, stays }| {
+            let dates = format!("{property} · {}", dates(start, end, tz));
+            let context = if stays.len() == 2 {
+                I18nText::new(&dates, &dates)
+            } else {
+                stays_context(&dates, &stays, &stays_label)
+            };
+            // Les deux premiers séjours nomment la période : un séjour de plus ne la renomme pas.
+            let (first, second) = (stays[0], stays[1]);
+            timeline::task(
+                format!("conflict:{}:{}", first.id, second.id),
+                start.max(args.from),
+                args.property_id,
+                I18nText::clone(&title),
+                context,
+            )
+            .stay(later(first, second).id)
+        })
+        .collect()
+}
+
+/// Une période où deux séjours au moins occupent le logement, et tous ceux qu'elle touche.
+struct Overlap<'a> {
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    stays: Vec<&'a TimelineStay>,
+}
+
+fn overlaps(args: &TimelineTasksArgs) -> Vec<Overlap<'_>> {
+    let mut stays: Vec<&TimelineStay> = args
+        .stays
+        .iter()
+        .filter(|s| s.check_in < s.check_out && s.check_in <= args.to && s.check_out > args.from)
+        .collect();
+    stays.sort_by_key(|s| (s.check_in, s.id));
+
+    let mut overlaps: Vec<Overlap> = Vec::new();
+    let mut occupied_until = DateTime::<Utc>::MIN_UTC;
+    for stay in &stays {
+        let (start, end) = (stay.check_in, stay.check_out.min(occupied_until));
+        occupied_until = occupied_until.max(stay.check_out);
+        if start >= end {
+            continue;
+        }
+        match overlaps.last_mut() {
+            Some(last) if start < last.end => last.end = last.end.max(end),
+            _ => overlaps.push(Overlap {
+                start,
+                end,
+                stays: Vec::new(),
+            }),
         }
     }
-    tasks
+    for overlap in &mut overlaps {
+        let touched = |s: &&TimelineStay| s.check_in < overlap.end && s.check_out > overlap.start;
+        overlap.stays = stays.iter().copied().filter(touched).collect();
+    }
+    overlaps
+}
+
+/// « L'Islette · 21–24/08 · 5 séjours · Ada, Liam, Zoé… » : [`NAMED_STAYS`] noms au plus.
+fn stays_context(dates: &str, stays: &[&TimelineStay], label: &I18nText) -> I18nText {
+    let mut names: Vec<&str> = Vec::new();
+    for name in stays.iter().map(|s| s.guest_name.trim()) {
+        if !name.is_empty() && !names.contains(&name) && names.len() < NAMED_STAYS {
+            names.push(name);
+        }
+    }
+    let more = if names.len() < stays.len() { "…" } else { "" };
+    let names = match names.is_empty() {
+        true => String::new(),
+        false => format!(" · {}{more}", names.join(", ")),
+    };
+    let count = stays.len().to_string();
+    let fill = |label: &str| format!("{dates} · {}{names}", label.replace("{count}", &count));
+    I18nText {
+        fr: fill(&label.fr),
+        en: fill(&label.en),
+        others: label
+            .others
+            .iter()
+            .map(|(language, label)| (language.clone(), fill(label)))
+            .collect(),
+    }
 }
 
 fn later<'a>(a: &'a TimelineStay, b: &'a TimelineStay) -> &'a TimelineStay {
@@ -175,6 +244,97 @@ mod tests {
         assert_eq!(task.at, at("2026-08-21T15:00:00Z"));
         assert_eq!(task.context.fr, "L'Islette · 21–24/08");
         assert_eq!(task.title.fr, "Conflit de dates");
+    }
+
+    fn named(name: &str, check_in: &str, check_out: &str) -> TimelineStay {
+        TimelineStay {
+            guest_name: name.into(),
+            ..stay(check_in, check_out)
+        }
+    }
+
+    #[test]
+    fn stays_on_the_same_nights_are_one_task_that_counts_and_names_them() {
+        let (check_in, check_out) = ("2026-08-21T14:00:00Z", "2026-08-24T08:00:00Z");
+        let mut stays = vec![stay(check_in, check_out); 6];
+        stays.iter_mut().for_each(|s| s.id = Uuid::new_v4());
+        // L'ordre des noms suit les identifiants : à égalité de dates, rien d'autre ne départage.
+        stays.sort_by_key(|s| s.id);
+        for (stay, name) in stays
+            .iter_mut()
+            .zip(["Ada", "", "Ada", "Liam", "Zoé", "Noé"])
+        {
+            stay.guest_name = name.into();
+        }
+        let tasks = conflicts(&args(stays.clone()), "L'Islette", None);
+        assert_eq!(tasks.len(), 1);
+        let context = &tasks[0].context;
+        assert_eq!(
+            context.fr,
+            "L'Islette · 21–24/08 · 6 séjours · Ada, Liam, Zoé…"
+        );
+        assert_eq!(
+            context.others["de"],
+            "L'Islette · 21–24/08 · 6 Aufenthalte · Ada, Liam, Zoé…"
+        );
+        assert_eq!(context.others.len(), 8);
+
+        // Même tâche quand l'ordre d'arrivée change, et sans nom quand personne n'en porte.
+        stays.reverse();
+        for stay in &mut stays {
+            stay.guest_name.clear();
+        }
+        let unnamed = conflicts(&args(stays), "L'Islette", None);
+        assert_eq!(unnamed[0].id, tasks[0].id);
+        assert_eq!(unnamed[0].context.fr, "L'Islette · 21–24/08 · 6 séjours");
+    }
+
+    #[test]
+    fn a_long_stay_crossed_twice_is_two_simple_conflicts() {
+        let stays = vec![
+            named("Ada", "2026-08-18T14:00:00Z", "2026-08-28T08:00:00Z"),
+            named("Liam", "2026-08-19T14:00:00Z", "2026-08-21T08:00:00Z"),
+            named("Zoé", "2026-08-21T14:00:00Z", "2026-08-23T08:00:00Z"),
+        ];
+        let tasks = conflicts(&args(stays.clone()), "L'Islette", None);
+        let seen: Vec<_> = tasks
+            .iter()
+            .map(|task| (task.id.clone(), task.context.fr.as_str()))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (
+                    format!("conflict:{}:{}", stays[0].id, stays[1].id),
+                    "L'Islette · 19–21/08"
+                ),
+                (
+                    format!("conflict:{}:{}", stays[0].id, stays[2].id),
+                    "L'Islette · 21–23/08"
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_third_stay_keeps_the_task_and_widens_its_dates() {
+        let mut stays = vec![
+            named("Ada", "2026-08-18T14:00:00Z", "2026-08-21T08:00:00Z"),
+            named("Liam", "2026-08-19T14:00:00Z", "2026-08-24T08:00:00Z"),
+        ];
+        let before = conflicts(&args(stays.clone()), "L'Islette", None);
+        stays.push(named("Zoé", "2026-08-20T14:00:00Z", "2026-08-23T08:00:00Z"));
+        let after = conflicts(&args(stays), "L'Islette", None);
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].id, before[0].id);
+        assert_eq!(
+            (after[0].at, after[0].stay_id),
+            (before[0].at, before[0].stay_id)
+        );
+        assert_eq!(
+            after[0].context.fr,
+            "L'Islette · 19–23/08 · 3 séjours · Ada, Liam, Zoé"
+        );
     }
 
     #[test]

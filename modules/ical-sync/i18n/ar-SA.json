@@ -89,6 +89,7 @@
   "stats.runs.title": "المزامنات يوميًا",
   "stats.tile": "{count} إقامة مستورَدة",
   "stats.tile.conflicts": "{count} تعارض",
+  "task.conflict.stays": "عدد الإقامات: {count}",
   "task.conflict.title": "تعارض في التواريخ",
   "task.feedDown.context": "لم تعد إقامات هذا التقويم تُحدَّث.",
   "task.feedDown.title": "تعذّر الوصول إلى تدفق {source} منذ {days} ي"

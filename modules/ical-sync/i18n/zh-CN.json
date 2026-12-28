@@ -89,6 +89,7 @@
   "stats.runs.title": "每日同步次数",
   "stats.tile": "已导入 {count} 条入住",
   "stats.tile.conflicts": "{count} 处冲突",
+  "task.conflict.stays": "{count} 个入住",
   "task.conflict.title": "日期冲突",
   "task.feedDown.context": "此日历的入住已不再更新。",
   "task.feedDown.title": "{source} 订阅源已 {days} 天无法访问"

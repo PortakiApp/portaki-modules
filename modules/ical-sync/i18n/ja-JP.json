@@ -89,6 +89,7 @@
   "stats.runs.title": "1 日あたりの同期",
   "stats.tile": "{count} 件の滞在を取り込み",
   "stats.tile.conflicts": "{count} 件の重複",
+  "task.conflict.stays": "滞在 {count} 件",
   "task.conflict.title": "日程の重複",
   "task.feedDown.context": "このカレンダーの滞在は更新されなくなりました。",
   "task.feedDown.title": "{source} のフィードに {days} 日間接続できません"
