@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0
+
+Un seul rappel par conflit de dates.
+
+* Quand plusieurs séjours se chevauchent, À venir montre un seul rappel par période, au lieu d'un pour chaque paire de séjours.
+* À partir de trois séjours, le rappel donne leur nombre et jusqu'à trois noms de voyageurs. Pour deux séjours, il ne change pas.
+* Les statistiques comptent les conflits de la même façon : leur nombre peut baisser sans qu'aucun séjour ait changé.
+* Rien à régler. Comme avant, le rappel disparaît quand les séjours ne se chevauchent plus.
+
 ## 1.8.9
 
 Les messages du formulaire dans toutes les langues.

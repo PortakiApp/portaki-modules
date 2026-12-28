@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.1
+
+Des pages qui s'ouvrent, même avec beaucoup d'événements.
+
+* La page de réglage s'ouvre aussi quand vous avez beaucoup d'événements, ou quand plusieurs n'ont pas encore de lieu.
+* Dans le livret, la liste s'affiche aussi avec beaucoup d'événements qui reviennent plusieurs fois par semaine.
+* Rien à refaire de votre côté : vos événements et leurs textes ne changent pas.
+
 ## 1.12.0
 
 Les champs masqués du livret restent privés.
