@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+Les longues traces GPX s'affichent.
+
+* La fiche d'un itinéraire s'ouvre aussi quand sa trace GPX est longue, et votre page de réglage aussi avec beaucoup d'itinéraires.
+* Une trace qui contient certaines lettres rares est lue comme les autres.
+* Rien à refaire de votre côté : vos itinéraires et leurs mesures ne changent pas.
+
 ## 0.10.0
 
 Les champs masqués du livret restent privés.
