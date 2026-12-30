@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.1
+
+L'écran s'ouvre même avec des adresses inachevées.
+
+* Une dizaine d'adresses ou d'activités commencées puis laissées n'empêchent plus l'écran de s'ouvrir : vous pouvez les compléter ou les retirer.
+* Rien à refaire de votre côté : vos réglages enregistrés ne changent pas.
+
 ## 1.15.0
 
 Les champs masqués du livret restent privés.
