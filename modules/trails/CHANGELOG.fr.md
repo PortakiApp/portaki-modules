@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2
+
+Les mesures de vos itinéraires s'enregistrent.
+
+* Une distance, un dénivelé, une durée ou une position saisis dans la fiche d'un itinéraire ne mettent plus le module en panne.
+* Rien à refaire de votre côté : vos itinéraires déjà enregistrés ne changent pas.
+
 ## 0.10.1
 
 Les longues traces GPX s'affichent.

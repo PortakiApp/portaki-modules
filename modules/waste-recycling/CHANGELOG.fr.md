@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.1
+
+La position de vos points de collecte s'enregistre.
+
+* Une latitude ou une longitude saisie dans la fiche d'un point de collecte ne met plus le module en panne.
+* Rien à refaire de votre côté : vos points de collecte déjà enregistrés ne changent pas.
+
 ## 1.13.0
 
 Les champs masqués du livret restent privés.
