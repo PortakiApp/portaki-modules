@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.13.0...waste-recycling-v1.13.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **trails,waste-recycling:** read numbers sent as text ([b6a25f1](https://github.com/PortakiApp/portaki-modules/commit/b6a25f1eae278b9eb7c4f1bfb283c3f3753218b8))
+
 ## [1.13.0](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.12.9...waste-recycling-v1.13.0) (2026-10-20)
 
 
