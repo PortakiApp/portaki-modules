@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/PortakiApp/portaki-modules/compare/local-guide-v1.15.0...local-guide-v1.15.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **local-guide:** open a form of unfinished rows ([709e1de](https://github.com/PortakiApp/portaki-modules/commit/709e1ded8765f32aad6b3c84f4e8ed37f03310b8))
+
 ## [1.15.0](https://github.com/PortakiApp/portaki-modules/compare/local-guide-v1.14.11...local-guide-v1.15.0) (2026-10-20)
 
 
