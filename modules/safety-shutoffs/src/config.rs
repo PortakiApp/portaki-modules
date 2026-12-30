@@ -94,6 +94,8 @@ impl ModuleConfig {
     /// formulaire, et dans `publishReadiness`. Une ligne vide n'a rien à dire, et un nom absent
     /// n'est pas une erreur : le type le donne (§4).
     pub fn problems(&self) -> Vec<(String, I18nText)> {
+        #[cfg(test)]
+        tests::JUDGED.with(|judged| judged.set(judged.get() + 1));
         let too_long = |value: &I18nText, max: usize| {
             value
                 .by_language()
@@ -140,12 +142,37 @@ impl ModuleConfig {
         problems
     }
 
+    /// La configuration et ses erreurs, jugées une fois : le formulaire les relit à chaque champ.
+    pub fn checked(self) -> CheckedConfig {
+        let problems = self.problems();
+        CheckedConfig {
+            config: self,
+            problems,
+        }
+    }
+}
+
+/// [`ModuleConfig::checked`].
+pub struct CheckedConfig {
+    config: ModuleConfig,
+    problems: Vec<(String, I18nText)>,
+}
+
+impl CheckedConfig {
     /// Le message à afficher sous `field`, s'il y en a un.
-    pub fn error_of(&self, field: &str) -> Option<I18nText> {
-        self.problems()
-            .into_iter()
+    pub fn error_of(&self, field: &str) -> Option<&I18nText> {
+        self.problems
+            .iter()
             .find(|(name, _)| name == field)
             .map(|(_, error)| error)
+    }
+}
+
+impl std::ops::Deref for CheckedConfig {
+    type Target = ModuleConfig;
+
+    fn deref(&self) -> &ModuleConfig {
+        &self.config
     }
 }
 
@@ -230,6 +257,24 @@ impl ShutoffRow {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    thread_local! {
+        /// How many times `problems` ran.
+        pub static JUDGED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// Judging every row again for each field of each row made a long unfinished list too costly.
+    #[test]
+    fn a_full_form_is_judged_once() {
+        let config = json!({ "shutoffs": vec![json!({ "title": "x" }); MAX_SHUTOFFS] });
+        portaki_test_utils::MockContext::host()
+            .with_config(&config)
+            .run(|ctx| {
+                JUDGED.set(0);
+                crate::host::render_host_main(ctx).expect("host form");
+                assert_eq!(JUDGED.get(), 1);
+            });
+    }
 
     fn config(value: serde_json::Value) -> ModuleConfig {
         serde_json::from_value(value).expect("config")

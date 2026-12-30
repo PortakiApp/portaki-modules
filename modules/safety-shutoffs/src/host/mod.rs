@@ -15,7 +15,9 @@ use portaki_sdk::sdui::primitives::{
 use portaki_sdk::sdui::surface::Surface;
 use serde_json::{json, Map, Value};
 
-use crate::config::{ModuleConfig, ShutoffRow, KINDS, KIND_OTHER, MAX_SHUTOFFS, PROPOSED};
+use crate::config::{
+    CheckedConfig, ModuleConfig, ShutoffRow, KINDS, KIND_OTHER, MAX_SHUTOFFS, PROPOSED,
+};
 
 /// Les lignes ajoutées pas encore enregistrées : leurs id, séparés par des virgules.
 const NEW_SHUTOFFS: &str = "newShutoffs";
@@ -31,7 +33,7 @@ const NOTE_MAX: usize = 280;
     icon = IconName::Shield
 )]
 pub fn render_host_main(ctx: HostContext) -> Result<Surface> {
-    let config = ModuleConfig::load(&ctx)?;
+    let config = ModuleConfig::load(&ctx)?.checked();
     let rows = rows(&config, &ctx);
 
     // No Save button — the dashboard autosaves and owns « Publier ».
@@ -47,7 +49,7 @@ pub fn render_host_main(ctx: HostContext) -> Result<Surface> {
 
 /// Les lignes du tableau : celles enregistrées — à la première ouverture, les cinq proposées
 /// (§2.2) —, puis celles qu'« Ajouter » a ouvertes.
-fn rows(config: &ModuleConfig, ctx: &HostContext) -> Vec<ShutoffRow> {
+fn rows(config: &CheckedConfig, ctx: &HostContext) -> Vec<ShutoffRow> {
     let mut rows: Vec<ShutoffRow> = match &config.shutoffs {
         Some(rows) => rows.clone(),
         None => PROPOSED
@@ -71,7 +73,7 @@ fn rows(config: &ModuleConfig, ctx: &HostContext) -> Vec<ShutoffRow> {
 }
 
 /// §2.1 La consigne générale : le bandeau « Le mot de {hôte} » en tête du détail.
-fn note_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn note_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let value = config.general_note.host_value(ctx);
     let mut field = Field::new()
         .name("general_note")
@@ -105,13 +107,13 @@ fn note_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
 }
 
 /// §2.2 Les emplacements : le tableau ordonnable et le dialogue de chaque ligne.
-fn shutoffs_section(config: &ModuleConfig, rows: &[ShutoffRow], ctx: &HostContext) -> Component {
+fn shutoffs_section(config: &CheckedConfig, rows: &[ShutoffRow], ctx: &HostContext) -> Component {
     let mut children: Vec<Component> =
         vec![FieldHint::new().text("i18n:host.shutoffs.hint").into()];
 
     // « Ajoutez au moins un emplacement. » tant qu'aucune ligne n'a d'emplacement ; « 20 au
     // maximum » vient de `problems`.
-    let error = config.error_of("shutoffs").or_else(|| {
+    let error = config.error_of("shutoffs").cloned().or_else(|| {
         (!rows.iter().any(ShutoffRow::is_complete)).then(|| bundle_text!("host.shutoffs.required"))
     });
     if let Some(error) = error {
@@ -204,7 +206,7 @@ fn row(shutoff: &ShutoffRow, ctx: &HostContext) -> Value {
 fn shutoff_panel(
     index: usize,
     shutoff: &ShutoffRow,
-    config: &ModuleConfig,
+    config: &CheckedConfig,
     ctx: &HostContext,
 ) -> Component {
     let name = |key: &str| format!("shutoffs.{index}.{key}");
