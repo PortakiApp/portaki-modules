@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/PortakiApp/portaki-modules/compare/lost-found-v1.15.0...lost-found-v1.15.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **lost-found:** keep one report per double tap ([0745f3f](https://github.com/PortakiApp/portaki-modules/commit/0745f3fa272c4ef0ff4a4d07adf9fb829984fbb8))
+
 ## [1.15.0](https://github.com/PortakiApp/portaki-modules/compare/lost-found-v1.14.4...lost-found-v1.15.0) (2026-10-20)
 
 

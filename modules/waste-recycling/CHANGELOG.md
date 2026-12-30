@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.2](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.13.1...waste-recycling-v1.13.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **safety-shutoffs,waste-recycling:** judge a form once ([1021174](https://github.com/PortakiApp/portaki-modules/commit/102117491efaf09d34ac78b50b1f71e0361ee1d9))
+
 ## [1.13.1](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.13.0...waste-recycling-v1.13.1) (2026-12-30)
 
 

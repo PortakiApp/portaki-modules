@@ -1430,7 +1430,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lost-found"
-version = "1.15.0"
+version = "1.15.1"
 dependencies = [
  "chrono",
  "extism-pdk",
@@ -2098,7 +2098,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "safety-shutoffs"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "extism-pdk",
  "portaki-sdk",
@@ -3136,7 +3136,7 @@ dependencies = [
 
 [[package]]
 name = "waste-recycling"
-version = "1.13.1"
+version = "1.13.2"
 dependencies = [
  "chrono",
  "extism-pdk",
