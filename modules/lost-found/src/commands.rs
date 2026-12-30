@@ -70,12 +70,12 @@ pub fn submit(ctx: Context, args: SubmitArgs) -> Result<()> {
     let photo =
         normalize_optional(args.photo.clone()).filter(|value| FileRef::parse(value).is_some());
 
-    let report = storage::create(storage::ReportDraft {
+    let draft = storage::ReportDraft {
         stay_id,
-        kind: kind.clone(),
-        item_description: item_description.clone(),
-        contact_hint: contact_hint.clone(),
-        details: details.clone(),
+        kind,
+        item_description,
+        contact_hint,
+        details,
         // Gardée seulement si l'hôte propose le renvoi : un formulaire laissé ouvert dans un
         // téléphone avant que l'hôte change d'avis ne doit pas faire entrer une adresse.
         return_address: config
@@ -83,13 +83,16 @@ pub fn submit(ctx: Context, args: SubmitArgs) -> Result<()> {
             .then(|| normalize_optional(args.return_address.clone()))
             .flatten(),
         category: normalize_optional(args.category.clone()),
-        // La pièce, la photo et le souhait sont résolus au-dessus : l'e-mail les reprend, et
-        // les recalculer donnerait deux vérités pour un seul signalement.
-        room: room.clone(),
-        photo: photo.clone(),
-        return_choice: return_choice.clone(),
+        room,
+        photo,
+        return_choice,
         status: status::DEFAULT.to_string(),
-    })?;
+    };
+    // Un double appui : le signalement est déjà là, et l'hôte déjà prévenu.
+    if storage::just_reported(&draft)? {
+        return Ok(());
+    }
+    let report = storage::create(draft)?;
 
     // The report is saved: a refused email is logged, it does not fail the guest's submit.
     if let Err(error) = email_send::notify_host_submitted(ctx.property_id, &report) {

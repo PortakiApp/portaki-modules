@@ -554,6 +554,35 @@ fn long_description_is_stored_whole_and_quoted_in_the_host_email() {
         });
 }
 
+/// A double tap sends the same report twice: one report, one email. The same words later, or
+/// other words right away, are another report.
+#[test]
+#[serial]
+fn a_double_tap_makes_one_report_and_one_email() {
+    reset_test_store();
+    let builder = MockContext::guest().with_property(Property::default());
+    let start = Booking::default().check_in;
+    let report = |item: &str| SubmitArgs {
+        kind: "lost".into(),
+        item_description: item.into(),
+        details: Some("Près du lit".into()),
+        ..Default::default()
+    };
+    let counts = |now, items: &[&str]| {
+        builder.clone().with_now(now).run_with(|ctx, host| {
+            for item in items {
+                submit(ctx.clone(), report(item)).expect("submit");
+            }
+            let rows = list_for_stay(ctx, ListForStayArgs::default()).expect("list");
+            (rows.len(), host.sent_emails().len())
+        })
+    };
+    assert_eq!(counts(start, &["Chargeur", " Chargeur "]), (1, 1));
+    assert_eq!(counts(start + Duration::seconds(5), &["Chargeur"]), (1, 0));
+    assert_eq!(counts(start + Duration::seconds(5), &["Lunettes"]), (2, 1));
+    assert_eq!(counts(start + Duration::minutes(10), &["Chargeur"]), (3, 1));
+}
+
 /// The report is what the guest submits; the email is a side effect. Past the per-invocation
 /// cap the email is refused, and the submit still succeeds with the report saved.
 #[test]

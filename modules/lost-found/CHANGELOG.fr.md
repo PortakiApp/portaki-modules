@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.1
+
+Un double appui n'envoie plus deux signalements.
+
+* Le même signalement envoyé deux fois en moins de deux minutes ne crée qu'une demande, et vous ne recevez qu'un e-mail.
+
 ## 1.15.0
 
 Les champs masqués du livret restent privés.
