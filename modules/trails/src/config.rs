@@ -285,17 +285,32 @@ pub struct TrailRow {
     /// « 7,5 » en minutes, ou la plateforme qui renvoie `60.0` après un enregistrement, suffisait
     /// à faire refuser toute la configuration par serde — et le module rendait son état d'erreur
     /// à partir du premier enregistrement. Les accesseurs arrondissent à l'affichage.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub duration_min: Option<f64>,
     /// La durée telle que le formulaire la saisit, en heures et minutes (§2.1). Présentes, elles
     /// l'emportent sur `duration_min`, la clé d'avant, qui reste lue pour les lignes anciennes.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub duration_h: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub duration_m: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub distance_km: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub elevation_m: Option<f64>,
     pub description: I18nText,
     /// « Avant de partir » : un conseil par ligne. Vide, le livret montre l'eau et la météo.
@@ -303,9 +318,15 @@ pub struct TrailRow {
     /// Le départ, tel que le sélecteur l'a résolu.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub lat: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub lng: Option<f64>,
     /// La fiche de l'itinéraire chez un tiers (Visorando, IGN) — le bouton « Ouvrir la trace ».
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -354,6 +375,20 @@ pub fn parse_month_day(raw: &str) -> Option<u32> {
         return None;
     }
     Some(month * 100 + day)
+}
+
+/// Un nombre, ou le texte qu'un formulaire envoie à sa place (`"8"`, `"2,6"`) ; vide ou illisible :
+/// rien. Refuser le texte ferait refuser toute la configuration, et le module ne s'afficherait plus.
+fn lenient_number<'de, D>(deserializer: D) -> std::result::Result<Option<f64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match serde_json::Value::deserialize(deserializer)? {
+        serde_json::Value::Number(value) => value.as_f64(),
+        serde_json::Value::String(value) => value.trim().replace(',', ".").parse().ok(),
+        _ => None,
+    }
+    .filter(|value: &f64| value.is_finite()))
 }
 
 /// `true`, `"true"`, ou rien : un interrupteur de formulaire envoie l'un ou l'autre, et un texte
@@ -642,6 +677,22 @@ mod tests {
         }));
         assert_eq!(rounded.trails[0].duration(), Some(8));
         assert_eq!(rounded.trails[0].elevation(), Some(12));
+    }
+
+    /// Dans une ligne de liste, le formulaire hôte envoie ses nombres en texte : le premier
+    /// enregistrement rendait le module illisible, pour l'hôte comme pour le voyageur.
+    #[test]
+    fn numbers_sent_as_text_still_read() {
+        let config = parsed(json!({
+            "trails": [{ "title": "A", "level": "easy", "duration_h": "3", "duration_m": "0",
+                         "distance_km": "2,6", "elevation_m": "258",
+                         "lat": "43.60031", "lng": "" }]
+        }));
+        let row = &config.trails[0];
+        assert_eq!(row.duration(), Some(180));
+        assert_eq!(row.distance(), Some(2.6));
+        assert_eq!(row.elevation(), Some(258));
+        assert_eq!((row.lat, row.lng), (Some(43.60031), None));
     }
 
     /// Ce qui n'est pas une mesure ne s'affiche pas : zéro minute, une distance négative, un NaN.
