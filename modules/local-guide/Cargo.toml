@@ -23,5 +23,7 @@ extism-pdk = { workspace = true }
 
 [dev-dependencies]
 portaki-test-utils = { workspace = true }
+extism = { workspace = true }
+base64 = { workspace = true }
 serial_test = { workspace = true }
 chrono = { workspace = true }
