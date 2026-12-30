@@ -17,9 +17,9 @@
   "modules/rules": "1.10.0",
   "modules/safety-shutoffs": "0.8.8",
   "modules/sections": "1.8.0",
-  "modules/trails": "0.10.1",
+  "modules/trails": "0.10.2",
   "modules/train": "2.5.9",
-  "modules/waste-recycling": "1.13.0",
+  "modules/waste-recycling": "1.13.1",
   "modules/weather": "1.8.0",
   "modules/wifi-guest": "1.11.0"
 }
