@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.9
+
+L'écran s'ouvre même avec des emplacements inachevés.
+
+* Une dizaine d'emplacements laissés vides n'empêchent plus l'écran de s'ouvrir : vous pouvez les compléter ou les retirer.
+* Rien à refaire de votre côté : vos réglages enregistrés ne changent pas.
+
 ## 0.8.8
 
 Les messages du formulaire dans toutes les langues.

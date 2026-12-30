@@ -373,6 +373,8 @@ impl ModuleConfig {
     /// Ce qui ne va pas, champ par champ (`bins.<i>.title`…) — sous le champ dans le formulaire,
     /// et dans `publishReadiness`, pour que les deux disent la même chose.
     pub fn problems(&self) -> Vec<(String, I18nText)> {
+        #[cfg(test)]
+        tests::JUDGED.with(|judged| judged.set(judged.get() + 1));
         let mut problems: Vec<(String, I18nText)> = Vec::new();
         let mut push = |field: String, error: Option<I18nText>| {
             if let Some(error) = error {
@@ -567,12 +569,13 @@ impl ModuleConfig {
         Some((self.bin_room_lat?, self.bin_room_lng?))
     }
 
-    /// Le message à afficher sous `field`, s'il y en a un.
-    pub fn error_of(&self, field: &str) -> Option<I18nText> {
-        self.problems()
-            .into_iter()
-            .find(|(name, _)| name == field)
-            .map(|(_, error)| error)
+    /// La configuration et ses erreurs, jugées une fois : le formulaire les relit à chaque champ.
+    pub fn checked(self) -> CheckedConfig {
+        let problems = self.problems();
+        CheckedConfig {
+            config: self,
+            problems,
+        }
     }
 
     /// The named dropoff rows, for the guest: the form sends its slots, blank ones included.
@@ -658,6 +661,30 @@ impl ModuleConfig {
             Some((from, until)) => format!("{from} – {until}"),
             None => self.bin_room_hours.get(locale).trim().to_string(),
         }
+    }
+}
+
+/// [`ModuleConfig::checked`].
+pub struct CheckedConfig {
+    config: ModuleConfig,
+    problems: Vec<(String, I18nText)>,
+}
+
+impl CheckedConfig {
+    /// Le message à afficher sous `field`, s'il y en a un.
+    pub fn error_of(&self, field: &str) -> Option<&I18nText> {
+        self.problems
+            .iter()
+            .find(|(name, _)| name == field)
+            .map(|(_, error)| error)
+    }
+}
+
+impl std::ops::Deref for CheckedConfig {
+    type Target = ModuleConfig;
+
+    fn deref(&self) -> &ModuleConfig {
+        &self.config
     }
 }
 
@@ -962,6 +989,28 @@ mod tests {
     use portaki_test_utils::MockContext;
     use serde_json::json;
 
+    thread_local! {
+        /// How many times `problems` ran.
+        pub static JUDGED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// Judging every row again for each field of each row made a long unfinished list too costly.
+    #[test]
+    fn a_full_form_is_judged_once() {
+        let row = json!({ "title": "x" });
+        let config = json!({
+            "bins": vec![row.clone(); MAX_BINS],
+            "dropoff_points": vec![row; MAX_DROPOFF_POINTS]
+        });
+        portaki_test_utils::MockContext::host()
+            .with_config(&config)
+            .run(|ctx| {
+                JUDGED.set(0);
+                crate::host::render_host_main(ctx).expect("host form");
+                assert_eq!(JUDGED.get(), 1);
+            });
+    }
+
     #[test]
     fn a_form_row_reads_with_plain_strings() {
         let config: ModuleConfig = serde_json::from_value(json!({
@@ -1119,7 +1168,7 @@ mod tests {
             "bin_room_hours_range": "07:00-21:00"
         }));
         assert_eq!(ranged.bin_room_hours("fr"), "07:00 – 21:00");
-        assert!(ranged.error_of("bin_room_hours_range").is_none());
+        assert!(ranged.checked().error_of("bin_room_hours_range").is_none());
         let legacy = config(json!({ "bin_room_hours": "7 h – 21 h" }));
         assert_eq!(legacy.bin_room_hours("fr"), "7 h – 21 h");
         let error = |range: &str| {
@@ -1128,6 +1177,7 @@ mod tests {
                 "bin_room_where": "Cour",
                 "bin_room_hours_range": range
             }))
+            .checked()
             .error_of("bin_room_hours_range")
             .map(|e| e.get("fr").to_string())
         };
@@ -1171,6 +1221,7 @@ mod tests {
                 "bin_room_code": code
             }))
             .unwrap()
+            .checked()
             .error_of("bin_room_code")
             .is_some()
         };

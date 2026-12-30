@@ -24,7 +24,9 @@ use portaki_sdk::sdui::surface::Surface;
 use serde::Serialize;
 
 pub use crate::config::MAX_BINS;
-use crate::config::{BinRow, DropoffRow, ModuleConfig, BIN_SWATCHES, MAX_DROPOFF_POINTS, PUT_OUT};
+use crate::config::{
+    BinRow, CheckedConfig, DropoffRow, ModuleConfig, BIN_SWATCHES, MAX_DROPOFF_POINTS, PUT_OUT,
+};
 
 const COLLECTION_ON: &str = "has_collection=true";
 const BIN_ROOM_ON: &str = "bin_room_enabled=true";
@@ -48,7 +50,7 @@ const DAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
     icon = IconName::Recycle
 )]
 pub fn render_host_main(ctx: HostContext) -> Result<Surface> {
-    let config = ModuleConfig::load(&ctx)?;
+    let config = ModuleConfig::load(&ctx)?.checked();
 
     // No Save button — the shell saves the form (`updateConfig`, taken by the platform).
     Ok(Surface::new(
@@ -66,7 +68,7 @@ pub fn render_host_main(ctx: HostContext) -> Result<Surface> {
 
 // ── 2.1 Collecte ─────────────────────────────────────────────────────────────
 
-fn collection_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn collection_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let mut children: Vec<Component> = vec![ToggleRow::new()
         .name("has_collection")
         .label("i18n:host.hasCollection.label")
@@ -173,7 +175,7 @@ fn collection_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
 
 // ── 2.2 Bacs ─────────────────────────────────────────────────────────────────
 
-fn bins_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn bins_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let rows_count = draft_rows(ctx, "bins", config.bins.len(), MAX_BINS);
     let rows: Vec<Component> = (0..rows_count)
         .map(|index| bin_row(index, config, ctx))
@@ -209,7 +211,7 @@ fn bins_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
     section("bins", None, children)
 }
 
-fn bin_row(index: usize, config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn bin_row(index: usize, config: &CheckedConfig, ctx: &HostContext) -> Component {
     let bin: Option<&BinRow> = config.bins.get(index);
     let text =
         |pick: fn(&BinRow) -> &I18nText| bin.map(|b| pick(b).host_value(ctx)).unwrap_or_default();
@@ -341,7 +343,7 @@ fn bin_row(index: usize, config: &ModuleConfig, ctx: &HostContext) -> Component 
 
 // ── 2.3 Local poubelles ──────────────────────────────────────────────────────
 
-fn bin_room_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn bin_room_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let mut children: Vec<Component> = vec![ToggleRow::new()
         .name("bin_room_enabled")
         .label("i18n:host.binRoom.enabled")
@@ -452,7 +454,7 @@ fn bin_room_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
 
 /// Les points d'apport : une carte de tous les points, puis une ligne par point, dessinées à la
 /// demande et bornées.
-fn dropoff_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn dropoff_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let stored = config.parse_dropoff_points().len();
     let rows_count = draft_rows(ctx, "dropoff_points", stored, MAX_DROPOFF_POINTS);
     let rows: Vec<Component> = (0..rows_count)
@@ -483,7 +485,7 @@ fn dropoff_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
 }
 
 /// Le logement et tous les points situés, sur une carte — rien tant qu'aucun n'est placé.
-fn overview_map(config: &ModuleConfig, ctx: &HostContext) -> Option<Component> {
+fn overview_map(config: &CheckedConfig, ctx: &HostContext) -> Option<Component> {
     let points: Vec<MapMarker> = config
         .parse_dropoff_points()
         .iter()
@@ -545,7 +547,7 @@ fn emit_input(payload: impl Serialize) -> Action {
     Action::emit(contracts::shell::SURFACE_INPUT, Some(json_value(payload)))
 }
 
-fn dropoff_row(index: usize, config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn dropoff_row(index: usize, config: &CheckedConfig, ctx: &HostContext) -> Component {
     let point: Option<&DropoffRow> = config.dropoff_points.get(index);
     let name = |key: &str| format!("dropoff_points.{index}.{key}");
     let id = point
@@ -649,7 +651,7 @@ fn dropoff_row(index: usize, config: &ModuleConfig, ctx: &HostContext) -> Compon
 
 // ── 2.5 Composteur ───────────────────────────────────────────────────────────
 
-fn compost_section(config: &ModuleConfig, ctx: &HostContext) -> Component {
+fn compost_section(config: &CheckedConfig, ctx: &HostContext) -> Component {
     let mut children: Vec<Component> = vec![ToggleRow::new()
         .name("compost_enabled")
         .label("i18n:host.compost.enabled")
@@ -721,9 +723,9 @@ fn section(key: &str, subtitle: Option<&str>, children: Vec<Component>) -> Compo
     .into()
 }
 
-/// Libellé, contrôle, l'aide dessous, et le message de [`ModuleConfig::error_of`] s'il y en a un.
+/// Libellé, contrôle, l'aide dessous, et le message de [`CheckedConfig::error_of`] s'il y en a un.
 fn field(
-    config: &ModuleConfig,
+    config: &CheckedConfig,
     ctx: &HostContext,
     name: &str,
     label: &str,
@@ -741,7 +743,7 @@ fn field(
 }
 
 /// L'avertissement de `name`, s'il y en a un (épingle loin du logement).
-fn warning_of(config: &ModuleConfig, ctx: &HostContext, name: &str) -> Option<(String, I18nText)> {
+fn warning_of(config: &CheckedConfig, ctx: &HostContext, name: &str) -> Option<(String, I18nText)> {
     config
         .warnings(ctx.property.coordinates)
         .into_iter()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.2
+
+L'écran s'ouvre même avec des lignes inachevées.
+
+* Plusieurs bacs ou points de collecte laissés vides n'empêchent plus l'écran de s'ouvrir : vous pouvez les compléter ou les retirer.
+* Rien à refaire de votre côté : vos réglages enregistrés ne changent pas.
+
 ## 1.13.1
 
 La position de vos points de collecte s'enregistre.
