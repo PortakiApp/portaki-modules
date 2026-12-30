@@ -792,6 +792,20 @@ pub const MAX_BIN_ROOM_STEPS: usize = 5;
 const BIN_ROOM_RADIUS_KM: f64 = 0.5;
 const DROPOFF_RADIUS_KM: f64 = 20.0;
 
+/// Un nombre, ou le texte qu'un formulaire envoie à sa place (`"8"`, `"2,6"`) ; vide ou illisible :
+/// rien. Refuser le texte ferait refuser toute la configuration, et le module ne s'afficherait plus.
+fn lenient_number<'de, D>(deserializer: D) -> std::result::Result<Option<f64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match serde_json::Value::deserialize(deserializer)? {
+        serde_json::Value::Number(value) => value.as_f64(),
+        serde_json::Value::String(value) => value.trim().replace(',', ".").parse().ok(),
+        _ => None,
+    }
+    .filter(|value: &f64| value.is_finite()))
+}
+
 /// Un point d'apport : un conteneur de quartier, le plus souvent sur un parking.
 ///
 /// Ce qu'il accepte est quatre booléens et non une liste : le formulaire hôte envoie des champs
@@ -807,9 +821,15 @@ pub struct DropoffRow {
     /// L'adresse telle que le sélecteur l'a résolue, pour la relire dans le formulaire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub lat: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "lenient_number",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub lng: Option<f64>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub accepts_household: bool,
@@ -957,6 +977,14 @@ mod tests {
         assert_eq!(bins[0].title.get("en"), "Bac jaune");
         assert_eq!(bins[0].items("en"), ["Emballages", "Cartons"]);
         assert_eq!(config.collection_schedule.get("en"), "Mardi matin");
+    }
+
+    /// Dans une ligne de liste, le formulaire hôte envoie les coordonnées en texte.
+    #[test]
+    fn a_dropoff_position_sent_as_text_still_reads() {
+        let row: DropoffRow =
+            serde_json::from_value(json!({ "title": "Verre", "lat": "43.6", "lng": "" })).unwrap();
+        assert_eq!((row.lat, row.lng), (Some(43.6), None));
     }
 
     #[test]
