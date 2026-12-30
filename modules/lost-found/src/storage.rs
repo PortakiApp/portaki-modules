@@ -1,6 +1,6 @@
 //! Lost/found report persistence via `host::repo`.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use portaki_sdk::host::repo::{self, eq, find, gte, Query};
 use portaki_sdk::host::time;
 use portaki_sdk::prelude::*;
@@ -107,6 +107,29 @@ pub struct ReportDraft {
     pub photo: Option<String>,
     pub return_choice: Option<String>,
     pub status: String,
+}
+
+/// Le même signalement, renvoyé dans ce délai, est un double appui.
+const REPEAT_WINDOW: Duration = Duration::minutes(2);
+
+/// Le séjour vient-il d'envoyer exactement ce signalement ?
+///
+/// shortcut: lecture puis écriture, deux envois traités au même instant passent encore ; une clé
+/// d'envoi posée par le formulaire les départagerait, si le cas se voit.
+pub fn just_reported(draft: &ReportDraft) -> Result<bool> {
+    let since = time::now()? - REPEAT_WINDOW;
+    Ok(list_by_stay(draft.stay_id)?.iter().any(|row| {
+        row.created_at >= since
+            && row.kind == draft.kind
+            && row.item_description == draft.item_description
+            && row.contact_hint == draft.contact_hint
+            && row.details == draft.details
+            && row.return_address == draft.return_address
+            && row.category == draft.category
+            && row.room == draft.room
+            && row.photo == draft.photo
+            && row.return_choice == draft.return_choice
+    }))
 }
 
 /// Inserts a new report for the stay.
