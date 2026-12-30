@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.9](https://github.com/PortakiApp/portaki-modules/compare/safety-shutoffs-v0.8.8...safety-shutoffs-v0.8.9) (2026-12-30)
+
+
+### Bug Fixes
+
+* **safety-shutoffs,waste-recycling:** judge a form once ([1021174](https://github.com/PortakiApp/portaki-modules/commit/102117491efaf09d34ac78b50b1f71e0361ee1d9))
+
 ## [0.8.8](https://github.com/PortakiApp/portaki-modules/compare/safety-shutoffs-v0.8.7...safety-shutoffs-v0.8.8) (2026-10-20)
 
 
