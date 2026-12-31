@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1
+
+Les modèles de checklist se lisent dans la langue du voyageur.
+
+* Une liste créée depuis un modèle porte son nom, ses étapes et ses rubriques dans les dix langues du livret, plus seulement en français et en anglais.
+* Vos listes déjà créées ne changent pas.
+
 ## 1.11.0
 
 Les checklists passent sur la nouvelle base des listes de Portaki.
