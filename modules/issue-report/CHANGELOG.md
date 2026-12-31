@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/PortakiApp/portaki-modules/compare/issue-report-v1.11.0...issue-report-v1.11.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **issue-report:** send property in host emails ([ffea426](https://github.com/PortakiApp/portaki-modules/commit/ffea4265b315737220ee2c52ca58f1caefc51db9))
+
 ## [1.11.0](https://github.com/PortakiApp/portaki-modules/compare/issue-report-v1.10.4...issue-report-v1.11.0) (2026-10-20)
 
 
