@@ -27,6 +27,7 @@ pub(crate) fn cta(cut: bool, own: LocalizedEmailText, action: Option<&str>) -> M
 pub(crate) fn send(
     entry: &Entry<Report, Status>,
     audience: EmailAudience,
+    property_id: Option<Uuid>,
     email_id: String,
     content: ModuleEmailSdui,
 ) -> Result<()> {
@@ -35,7 +36,7 @@ pub(crate) fn send(
         audience,
         content,
         stay_id: entry.stay_id,
-        property_id: None,
+        property_id,
         action_url: None,
     })
 }

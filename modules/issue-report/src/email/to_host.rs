@@ -12,7 +12,7 @@ use super::{cta, send};
 use crate::{Report, Status};
 
 /// Un voyageur a signalé : le texte cité, la catégorie, la photo s'il y en a une.
-pub fn to_host(entry: &Entry<Report, Status>) -> Result<()> {
+pub fn to_host(ctx: &Context, entry: &Entry<Report, Status>) -> Result<()> {
     if entry.actor != Actor::Guest {
         return Ok(());
     }
@@ -41,6 +41,8 @@ pub fn to_host(entry: &Entry<Report, Status>) -> Result<()> {
     send(
         entry,
         EmailAudience::Host,
+        // The platform needs it to link the button and to apply the property's "issue reports" preference.
+        Some(ctx.property_id),
         format!("submitted-{}", entry.id),
         ModuleEmailSdui {
             subject: LocalizedEmailText::new(

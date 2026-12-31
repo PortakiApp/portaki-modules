@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1
+
+L'e-mail d'un signalement ouvre de nouveau le logement.
+
+* Le bouton « Voir le logement » de l'e-mail mène au logement concerné.
+* Un logement dont vous avez coupé les alertes « Problème signalé » ne vous envoie plus d'e-mail pour ses signalements.
+
 ## 1.11.0
 
 Les signalements passent sur la nouvelle base de Portaki.

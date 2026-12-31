@@ -50,6 +50,7 @@ fn a_report_emails_the_host_and_shows_on_the_card() {
     let sent = host.sent_emails();
     assert_eq!(sent.len(), 1);
     assert!(sent[0].email_id.starts_with("submitted-"));
+    assert_eq!(sent[0].property_id, Some(ctx.property_id));
 }
 
 #[test]

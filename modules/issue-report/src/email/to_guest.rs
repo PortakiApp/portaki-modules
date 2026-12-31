@@ -16,6 +16,7 @@ pub fn to_guest(entry: &Entry<Report, Status>, text: &str) -> Result<()> {
     send(
         entry,
         EmailAudience::Guest,
+        None,
         format!("host-reply-{}-{}", entry.id, entry.history.len()),
         ModuleEmailSdui {
             subject: bundle_text!("email.hostReply.subject").into(),

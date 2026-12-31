@@ -105,8 +105,8 @@ impl RecordHooks for Reports {
         Ok(())
     }
 
-    fn on_created(_: &Context, entry: &Entry<Report, Status>) -> Result<()> {
-        email::to_host::to_host(entry)
+    fn on_created(ctx: &Context, entry: &Entry<Report, Status>) -> Result<()> {
+        email::to_host::to_host(ctx, entry)
     }
 
     fn on_note(_: &Context, entry: &Entry<Report, Status>, text: &str) -> Result<()> {
