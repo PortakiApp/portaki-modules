@@ -94,19 +94,18 @@ pub fn template(id: &str) -> Option<&'static Template> {
 }
 
 impl Template {
-    /// `(fr, en)` of the list name.
-    pub fn name(&self) -> (String, String) {
-        let text = portaki_sdk::bundle_text!(&format!("template.{}.name", self.id), &[]);
-        (text.fr, text.en)
+    /// The list name, in every language of the bundles.
+    pub fn name(&self) -> I18nText {
+        portaki_sdk::bundle_text!(&format!("template.{}.name", self.id), &[])
     }
 
-    /// `(fr, en, photo required)` of each item.
-    pub fn item_labels(&self) -> Vec<(String, String, bool)> {
+    /// `(label, photo required)` of each item.
+    pub fn item_labels(&self) -> Vec<(I18nText, bool)> {
         (0..self.items)
             .map(|index| {
                 let text =
                     portaki_sdk::bundle_text!(&format!("template.{}.item.{index}", self.id), &[]);
-                (text.fr, text.en, self.photo == Some(index))
+                (text, self.photo == Some(index))
             })
             .collect()
     }
@@ -116,14 +115,12 @@ impl Template {
     /// Seule la liste de départ en pose : c'est celle que le voyageur lit, et le groupement n'a de
     /// sens que là. Deux rubriques pour cinq étapes — ce qu'on fait dans le logement, puis ce qu'on
     /// fait en partant — plutôt qu'une par étape, qui n'aurait rien regroupé.
-    pub fn item_groups(&self) -> Vec<(String, String)> {
+    pub fn item_groups(&self) -> Vec<I18nText> {
         (0..self.items)
-            .map(|index| match self.group_key(index) {
-                Some(key) => {
-                    let text = portaki_sdk::bundle_text!(key, &[]);
-                    (text.fr, text.en)
-                }
-                None => (String::new(), String::new()),
+            .map(|index| {
+                self.group_key(index)
+                    .map(|key| portaki_sdk::bundle_text!(key, &[]))
+                    .unwrap_or_default()
             })
             .collect()
     }
@@ -148,27 +145,22 @@ pub fn is_restock_label(fr: &str, en: &str) -> bool {
 /// Une liste tirée d'un modèle, ajoutée après les autres.
 pub fn add_from_template(template: &Template, id: Option<Uuid>) -> Result<List> {
     let mut lists = store::load::<List, portaki_sdk::resource::NoMeta>(Lists::DECL)?;
-    let (fr, en) = template.name();
     let guest = template.audience == GUEST;
-    let groups = template.item_groups();
     let steps = template
         .item_labels()
         .into_iter()
-        .enumerate()
-        .map(|(index, (fr, en, photo))| Step {
+        .zip(template.item_groups())
+        .map(|((label, photo), zone)| Step {
             id: Uuid::new_v4().to_string(),
-            label: I18nText::new(fr, en),
-            zone: groups
-                .get(index)
-                .map(|(fr, en)| I18nText::new(fr.clone(), en.clone()))
-                .unwrap_or_default(),
+            label,
+            zone,
             photo,
             ..Step::default()
         })
         .collect();
     let mut list = List {
         id: id.unwrap_or_else(Uuid::new_v4).to_string(),
-        name: I18nText::new(fr, en),
+        name: template.name(),
         audience: if guest {
             Audience::Guest
         } else {
@@ -202,20 +194,34 @@ fn set_moments(list: &mut List, template: &Template) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use portaki_test_utils::MockContext;
 
     #[test]
-    fn templates_have_every_label_in_both_languages() {
-        for template in TEMPLATES {
-            let (fr, en) = template.name();
-            assert!(!fr.is_empty() && !en.is_empty(), "{}", template.id);
-            for (fr, en, _) in template.item_labels() {
-                assert!(!fr.is_empty() && !en.is_empty(), "{}", template.id);
+    fn a_list_from_a_template_carries_the_ten_languages() {
+        let has_all = |text: &I18nText| {
+            ["fr", "en", "es", "de", "it", "pt", "nl", "ja", "zh", "ar"]
+                .iter()
+                .all(|lang| text.by_language().any(|(l, t)| l == *lang && !t.is_empty()))
+        };
+        MockContext::host().run(|_| {
+            for template in TEMPLATES {
+                add_from_template(template, None).unwrap();
             }
-        }
+            let lists = crate::domain::all_lists().unwrap();
+            assert_eq!(lists.len(), TEMPLATES.len());
+            for (list, template) in lists.iter().zip(TEMPLATES) {
+                assert!(has_all(&list.name), "{}", template.id);
+                assert_eq!(list.steps.len(), template.items);
+                for step in &list.steps {
+                    assert!(has_all(&step.label), "{}: {:?}", template.id, step.label);
+                    assert_eq!(has_all(&step.zone), template.id == "departure");
+                }
+            }
+        });
         assert_eq!(template("arrival").unwrap().item_labels().len(), 3);
         let cleaning = template("cleaning").unwrap().item_labels();
         assert_eq!(cleaning.len(), 7);
-        assert!(cleaning[6].2);
-        assert!(is_restock_label(&cleaning[5].0, ""));
+        assert!(cleaning[6].1);
+        assert!(is_restock_label(&cleaning[5].0.fr, ""));
     }
 }
