@@ -19,7 +19,7 @@
   "modules/sections": "1.8.0",
   "modules/trails": "0.10.2",
   "modules/train": "2.5.9",
-  "modules/waste-recycling": "1.13.2",
+  "modules/waste-recycling": "1.13.3",
   "modules/weather": "1.8.0",
   "modules/wifi-guest": "1.11.0"
 }

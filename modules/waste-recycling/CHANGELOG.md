@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.3](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.13.2...waste-recycling-v1.13.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **waste-recycling:** hide bin duty guests can't do ([58e6acd](https://github.com/PortakiApp/portaki-modules/commit/58e6acd40f4f15739d8f13cf108834205538f9c4))
+* **waste-recycling:** stop asking to take bins out ([bee238b](https://github.com/PortakiApp/portaki-modules/commit/bee238bc9ba9e2cd8bdab0b953e5245ca749d947))
+
 ## [1.13.2](https://github.com/PortakiApp/portaki-modules/compare/waste-recycling-v1.13.1...waste-recycling-v1.13.2) (2026-12-30)
 
 
