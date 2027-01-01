@@ -5,13 +5,14 @@ use portaki_sdk::contracts::publish::PublishLevel;
 use serial_test::serial;
 
 use portaki_sdk::context::StayContext;
+use portaki_sdk::email::EmailContextArgs;
 use portaki_sdk::host::module::ModuleStatus;
 use portaki_sdk::prelude::{DateTime, Utc};
 use portaki_test_utils::{MockContext, SurfaceAssertions};
 use serde_json::{json, Value};
 
 use waste_recycling::{
-    publish_readiness, render_explore_detail, render_home_card, render_host_main,
+    email_blocks, publish_readiness, render_explore_detail, render_home_card, render_host_main,
 };
 
 #[path = "../../../support/config_form.rs"]
@@ -283,8 +284,7 @@ fn a_collection_on_the_departure_day_is_said() {
         });
 }
 
-/// « Départ la veille d'une collecte → consigne de sortie mise en avant » (§2.7) : le voyageur ne
-/// sera plus là vendredi matin, et doit donc sortir le bac avant de fermer la porte.
+/// « Départ la veille d'une collecte → consigne de sortie mise en avant » (§2.7).
 #[test]
 #[serial]
 fn leaving_the_day_before_pushes_the_takeout_note_up() {
@@ -309,6 +309,32 @@ fn leaving_the_day_before_pushes_the_takeout_note_up() {
                 "{json}"
             );
         });
+}
+
+/// The e-mail states the collection day around a departure, and never asks to take the bin out.
+#[test]
+#[serial]
+fn the_email_only_states_the_day_around_a_departure() {
+    let mut config = sample_config();
+    config["collects_fri"] = json!(true);
+    config["takeout_note"] = json!("Bacs devant le portail, après 19 h.");
+    for (checkout, said) in [
+        ("2026-10-02T09:00:00Z", "email.collection.departureDay"),
+        ("2026-10-01T09:00:00Z", "email.collection.departureEve"),
+    ] {
+        guest_at(wednesday())
+            .with_config(&config)
+            .with_stay(StayContext {
+                checkout_at: Some(at(checkout)),
+                ..StayContext::default()
+            })
+            .run(|ctx| {
+                let found = email_blocks(ctx, EmailContextArgs::default()).expect("email blocks");
+                let json = serde_json::to_string(found.blocks()).expect("json");
+                assert!(json.contains(said), "{json}");
+                assert!(!json.contains("portail"), "{json}");
+            });
+    }
 }
 
 /// The SDK renders the inactive state; the surface itself is not called.

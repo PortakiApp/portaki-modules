@@ -9,9 +9,9 @@
 //! calculé. Rien ici ne tente de lire « Mardi et vendredi matin » : deviner les jours d'une phrase,
 //! c'est risquer de sortir les poubelles le mauvais soir.
 //!
-//! Le départ compte aussi. Le §2.7 veut deux cas dits : la collecte tombe le jour du départ, et le
-//! départ est la veille d'une collecte — celui-là est le piège, puisque le voyageur ne sera plus là
-//! pour sortir le bac et doit donc le faire avant de fermer la porte.
+//! Departure counts too (§2.7): the collection falls on the departure day, or the day after it. Both
+//! are only stated: Airbnb refuses taking the bin out as a checkout task. A takeout note the host
+//! wrote still shows, as written.
 //!
 //! Les jours de la semaine sont recopiés ici plutôt qu'empruntés au module des horaires : un module
 //! n'importe pas un autre module (§4), même pour sept mots.
@@ -38,8 +38,7 @@ pub fn parse_day(raw: &str) -> Option<Weekday> {
 pub enum Departure {
     /// La collecte tombe le jour du départ.
     SameDay,
-    /// Le voyageur part la veille : le bac doit sortir avant qu'il ferme la porte, sinon personne
-    /// ne le sortira.
+    /// The guest leaves the day before the collection.
     Eve,
 }
 
