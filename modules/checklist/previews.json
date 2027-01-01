@@ -29,7 +29,7 @@
               },
               {
                 "group": "En partant",
-                "label": "Sortir les poubelles",
+                "label": "Trier les déchets dans les poubelles du logement",
                 "value": "00000000-0000-0000-0000-000000000003"
               },
               {
@@ -39,7 +39,7 @@
               },
               {
                 "group": "Dans le logement",
-                "label": "Démarrer le lave-vaisselle si besoin",
+                "label": "Mettre la vaisselle sale dans l’évier",
                 "value": "00000000-0000-0000-0000-000000000005"
               }
             ],

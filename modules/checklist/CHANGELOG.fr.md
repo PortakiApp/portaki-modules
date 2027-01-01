@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1
+
+La liste de départ proposée suit la règle d'Airbnb.
+
+* Le modèle « Checklist de départ » demande de trier les déchets dans les poubelles du logement et de mettre la vaisselle sale dans l'évier, plus de sortir les poubelles ni de lancer le lave-vaisselle.
+* Vos listes déjà créées ne changent pas : à vous de les corriger si vous louez sur Airbnb.
+
 ## 1.11.0
 
 Les checklists passent sur la nouvelle base des listes de Portaki.
