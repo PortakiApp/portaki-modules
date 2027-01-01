@@ -5,6 +5,7 @@
 Au départ, le module ne demande plus de sortir le bac.
 
 * Quand la collecte tombe le jour du départ ou le lendemain, le message du livret et de l'e-mail donne seulement le jour.
+* « Sortez les bacs » ne s'affiche plus si la collecte tombe après le départ, ou si « Rappel dans À venir » est activé.
 * Une « Consigne de sortie » déjà écrite reste affichée, telle quelle : relisez-la si vous louez sur Airbnb.
 
 ## 1.13.2

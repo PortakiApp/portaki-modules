@@ -40,6 +40,8 @@ pub enum Departure {
     SameDay,
     /// The guest leaves the day before the collection.
     Eve,
+    /// The guest leaves two days or more before the collection.
+    Earlier,
 }
 
 /// La collecte qui vient.
@@ -83,6 +85,8 @@ pub fn next_collection(
                 Some(Departure::SameDay)
             } else if leaving.succ_opt() == Some(date) {
                 Some(Departure::Eve)
+            } else if leaving < date {
+                Some(Departure::Earlier)
             } else {
                 None
             }
@@ -202,6 +206,14 @@ mod tests {
         let found =
             next_collection(&days(&["fri"]), wednesday(9), None, Some(at(1))).expect("collecte");
         assert_eq!(found.departure, Some(Departure::Eve));
+    }
+
+    #[test]
+    fn leaving_days_before_the_collection_is_known() {
+        // Collection on Saturday the 3rd, departure on Thursday the 1st.
+        let found =
+            next_collection(&days(&["sat"]), wednesday(9), None, Some(at(1))).expect("collecte");
+        assert_eq!(found.departure, Some(Departure::Earlier));
     }
 
     /// Un départ plus lointain ne change rien : le bandeau ordinaire suffit.
