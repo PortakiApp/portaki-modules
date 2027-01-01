@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.3
+
+Au départ, le module ne demande plus de sortir le bac.
+
+* Quand la collecte tombe le jour du départ ou le lendemain, le message du livret et de l'e-mail donne seulement le jour.
+* Une « Consigne de sortie » déjà écrite reste affichée, telle quelle : relisez-la si vous louez sur Airbnb.
+
 ## 1.13.2
 
 L'écran s'ouvre même avec des lignes inachevées.

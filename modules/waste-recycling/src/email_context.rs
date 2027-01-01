@@ -42,8 +42,7 @@ pub fn email_blocks(ctx: Context, _args: EmailContextArgs) -> Result<EmailBlocks
         )?
     };
 
-    // Ce que le départ change passe devant la phrase de l'hôte : c'est le seul moment où le
-    // voyageur doit agir avant de partir.
+    // Ce que le départ change passe devant la phrase de l'hôte.
     let text = match next.departure {
         Some(Departure::SameDay) => t!("email.collection.departureDay")?,
         Some(Departure::Eve) => t!("email.collection.departureEve")?,

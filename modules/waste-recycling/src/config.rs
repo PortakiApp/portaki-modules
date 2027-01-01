@@ -88,7 +88,7 @@ pub struct ModuleConfig {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub collects_sun: bool,
     /// La consigne de sortie : où et quand poser le bac dehors. Mise en avant quand le voyageur
-    /// part la veille d'une collecte, puisque c'est le seul moment où il doit agir avant de partir.
+    /// part la veille d'une collecte.
     #[field(label = "host.takeout.label")]
     pub takeout_note: I18nText,
     /// Une tâche « Sortir les bacs » dans À venir, la veille de chaque collecte (spec Tri §1) :

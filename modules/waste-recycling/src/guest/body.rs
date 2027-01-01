@@ -232,9 +232,7 @@ fn collection_banner(data: &GuestData, next: Option<NextCollection>) -> Vec<Comp
     }
     let mut out = vec![Component::InfoBanner(banner)];
 
-    // « Départ la veille d'une collecte → consigne de sortie mise en avant » (§2.7) : c'est le seul
-    // cas où le voyageur doit agir avant de fermer la porte, et où lire la consigne plus bas serait
-    // la lire trop tard.
+    // « Départ la veille d'une collecte → consigne de sortie mise en avant » (§2.7).
     if next.departure == Some(Departure::Eve) && !takeout.is_empty() {
         out.push(Component::Highlight(Highlight::new().text(takeout)));
     }
