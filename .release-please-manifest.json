@@ -1,7 +1,7 @@
 {
   "modules/access-guide": "1.11.0",
   "modules/appliances": "1.14.0",
-  "modules/checklist": "1.11.0",
+  "modules/checklist": "1.11.1",
   "modules/consumables": "2.12.0",
   "modules/emergency-contacts": "1.10.0",
   "modules/ev-parking": "1.10.0",
