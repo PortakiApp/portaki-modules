@@ -199,7 +199,10 @@ fn collection_banner(data: &GuestData, next: Option<NextCollection>) -> Vec<Comp
         )];
     };
 
-    let put_out_key = format!("i18n:guest.putOut.{}", data.put_out);
+    let put_out_key = data
+        .put_out
+        .map(|when| format!("i18n:guest.putOut.{when}"))
+        .unwrap_or_default();
     let title = if next.today {
         "i18n:guest.collection.today".to_string()
     } else {
@@ -221,7 +224,7 @@ fn collection_banner(data: &GuestData, next: Option<NextCollection>) -> Vec<Comp
         Some(Departure::Eve) => "i18n:guest.collection.departureEve",
         // Sans phrase de l'hôte, quand sortir les bacs (§2.1).
         None if schedule.is_empty() => &put_out_key,
-        None => schedule,
+        Some(Departure::Earlier) | None => schedule,
     };
 
     // `info` et non le neutre par défaut : la maquette dessine ce bandeau en bleu, et un gris

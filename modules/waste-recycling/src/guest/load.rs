@@ -13,8 +13,8 @@ pub struct GuestData {
     pub collection_schedule: String,
     /// Les jours cochés, `mon` … `sun` — vide tant que l'hôte n'en a coché aucun.
     pub collection_days: Vec<String>,
-    /// Quand sortir les bacs (`evening`, `before7`, `before9`).
-    pub put_out: &'static str,
+    /// Quand sortir les bacs (`evening`, `before7`, `before9`). `None` when the host does it.
+    pub put_out: Option<&'static str>,
     pub takeout_note: String,
     pub locale: String,
     /// Le fuseau du logement : « demain » se compte à l'heure du lieu, pas à celle du serveur.
@@ -97,7 +97,7 @@ pub fn load_guest_data(ctx: &GuestContext) -> Result<Option<GuestData>> {
         } else {
             Vec::new()
         },
-        put_out: config.put_out(),
+        put_out: (!config.host_reminder).then(|| config.put_out()),
         takeout_note: config.takeout_note.get(&ctx.locale).to_string(),
         locale: ctx.locale.clone(),
         timezone: ctx.timezone.clone(),

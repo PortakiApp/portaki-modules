@@ -46,7 +46,7 @@ pub fn email_blocks(ctx: Context, _args: EmailContextArgs) -> Result<EmailBlocks
     let text = match next.departure {
         Some(Departure::SameDay) => t!("email.collection.departureDay")?,
         Some(Departure::Eve) => t!("email.collection.departureEve")?,
-        None => {
+        Some(Departure::Earlier) | None => {
             let note = config.takeout_note.get(&ctx.locale).trim().to_string();
             if note.is_empty() {
                 config

@@ -311,6 +311,39 @@ fn leaving_the_day_before_pushes_the_takeout_note_up() {
         });
 }
 
+/// « Sortez les bacs » is for a guest still there on collection day, when the host does not do it.
+#[test]
+#[serial]
+fn the_put_out_line_needs_a_guest_who_can_do_it() {
+    let friday =
+        json!({ "bins": [{ "title": "Bac jaune", "items": "Papier" }], "collects_fri": true });
+    let mut host_does_it = friday.clone();
+    host_does_it["host_reminder"] = json!(true);
+    for (config, checkout, said) in [
+        (&friday, None, json!("i18n:guest.putOut.evening")),
+        (
+            &friday,
+            Some("2026-10-05T09:00:00Z"),
+            json!("i18n:guest.putOut.evening"),
+        ),
+        // Gone on Wednesday, two days before the collection.
+        (&friday, Some("2026-09-30T12:00:00Z"), Value::Null),
+        (&host_does_it, Some("2026-10-05T09:00:00Z"), Value::Null),
+    ] {
+        guest_at(wednesday())
+            .with_config(config)
+            .with_stay(StayContext {
+                checkout_at: checkout.map(at),
+                ..StayContext::default()
+            })
+            .run(|ctx| {
+                let found = banner(&render_home_card(ctx).expect("home card"));
+                assert_eq!(found["title"], "Prochaine collecte vendredi");
+                assert_eq!(found["message"], said, "{config} {checkout:?}");
+            });
+    }
+}
+
 /// The e-mail states the collection day around a departure, and never asks to take the bin out.
 #[test]
 #[serial]
