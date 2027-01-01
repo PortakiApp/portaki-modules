@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/PortakiApp/portaki-modules/compare/checklist-v1.11.0...checklist-v1.11.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **checklist:** drop chores Airbnb refuses ([2a0b3c4](https://github.com/PortakiApp/portaki-modules/commit/2a0b3c49c0e9a3c3560f498d0d70386a98465a94))
+
 ## [1.11.0](https://github.com/PortakiApp/portaki-modules/compare/checklist-v1.10.4...checklist-v1.11.0) (2026-10-20)
 
 
